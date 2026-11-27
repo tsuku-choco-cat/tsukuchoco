@@ -104,6 +104,7 @@ const strip = document.getElementById("strip");
 const snap = document.getElementById("snap");
 let shown = [...items].reverse();
 let current = 0;
+  let curFilter = "all";
 
 document.querySelectorAll(".tabs button").forEach(btn => {
   const f = btn.dataset.filter;
@@ -111,6 +112,7 @@ document.querySelectorAll(".tabs button").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b === btn));
     shown = (f === "all" ? [...items] : items.filter(i => i.type === f)).reverse();
+    curFilter = f;
     renderStrip();
     selectFromQuery();
   });
@@ -181,7 +183,7 @@ function selectFromQuery() { const no = Number(new URLSearchParams(location.sear
   const line = strip.parentElement;
   if (btn && line) line.scrollTo({ left: btn.offsetLeft - (line.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
   const n = String(items.indexOf(item) + 1).padStart(2, "0");
-  document.getElementById("page-no").textContent = `No. ${n} / ${String(items.length).padStart(2, "0")}`;
+  document.getElementById("page-no").textContent = curFilter === "all" ? `No. ${n} / ${String(items.length).padStart(2, "0")}` : "";
   document.getElementById("kind-chip").textContent = SITE.t(item.type === "video" ? "album.video" : "album.photo");
   document.getElementById("book-cap").textContent = pick(item.caption);
   document.getElementById("book-note").textContent = pick(item.note);
