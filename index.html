@@ -59,6 +59,44 @@
     </div>
   </section>
 
+  <section class="live-card" aria-label="TikTokライブのお知らせ">
+    <div class="live-mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="#1b1b33"/><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M6.2 6.2a8.2 8.2 0 0 0 0 11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="#1b1b33" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="live-live">LIVE</span>
+    </div>
+    <div class="live-main">
+      <span class="live-label">毎週火曜・金曜は TikTokライブ定期配信</span>
+      <div class="live-row">
+        <span class="live-time">次回 <span id="next-live-date">12月8日(火)</span> 23:30～</span>
+        <span class="live-badge" id="next-live-badge">あと3日</span>
+      </div>
+      <a class="live-link" href="https://www.tiktok.com/@rickmomomiketsuku" target="_blank" rel="noopener">TikTokをフォローして待ってね →</a>
+    </div>
+  </section>
+  <script>
+  (function(){
+    var dateEl = document.getElementById('next-live-date');
+    var badgeEl = document.getElementById('next-live-badge');
+    if (!dateEl || !badgeEl) return;
+    var now = new Date();
+    var jst = new Date(now.getTime() + (9*60 + now.getTimezoneOffset()) * 60000);
+    var liveDays = [2, 5];
+    var wd = ['日','月','火','水','木','金','土'];
+    var next = null;
+    for (var add = 0; add < 8; add++) {
+      var d = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate() + add, 23, 30);
+      if (liveDays.indexOf(d.getDay()) === -1) continue;
+      var end = new Date(d.getTime() + 2*60*60000);
+      if (jst < end) { next = d; break; }
+    }
+    if (!next) return;
+    dateEl.textContent = (next.getMonth()+1) + '月' + next.getDate() + '日(' + wd[next.getDay()] + ')';
+    var startOf = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+    var diff = Math.round((startOf(next) - startOf(jst)) / 86400000);
+    badgeEl.textContent = diff === 0 ? '今日です！' : diff === 1 ? '明日です！' : 'あと' + diff + '日';
+  })();
+  </script>
+
     <section class="pcard news-card" style="border-radius:20px" aria-label="新着情報">
           <span class="kind-chip">新着情報</span>
         <p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px"><a href="album.html?no=12" style="color:inherit;text-decoration:none">2026年11月27日　ちょこ：動画「あなたがわたしの家になった」を追加</a></p>
@@ -129,11 +167,6 @@
   </section>
   <p class="story" data-i18n-html="story"><b>2匹は少しずつ、少しずつ、</b>距離を縮めています。</p>
 
-  <a class="cm" href="https://www.tiktok.com/@rickmomomiketsuku" target="_blank" rel="noopener">
-    <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></span>
-    <span class="txt"><span class="tag" data-i18n="live.tag">LIVE</span><b data-i18n="live.title">毎週火曜と金曜にTikTokでライブ配信中！</b></span>
-    <span class="go" data-i18n="live.go">TikTokで見る</span>
-  </a>
 
   <a class="album-card" href="album.html">
     <div>
