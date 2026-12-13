@@ -41,9 +41,9 @@
       <span class="live-live">LIVE</span>
     </div>
     <div class="live-main">
-      <span class="live-label">次のTikTokライブ・毎週火曜と金曜の定期配信</span>
+      <span class="live-label" id="live-label">次のTikTokライブ・毎週火曜と金曜の定期配信</span>
       <div class="live-row">
-        <span class="live-time"><span id="next-live-date">12月8日(火)</span> 23:30 ～</span>
+        <span class="live-time"><span id="next-live-date">12月8日(火)</span> <span id="next-live-time">23:30</span> ～</span>
         <span class="live-badge" id="next-live-badge">あと3日</span>
       </div>
       <a class="live-link" href="https://www.tiktok.com/@rickmomomiketsuku" target="_blank" rel="noopener">TikTokをフォローして待ってね →</a>
@@ -53,23 +53,31 @@
   (function(){
     var dateEl = document.getElementById('next-live-date');
     var badgeEl = document.getElementById('next-live-badge');
+    var labelEl = document.getElementById('live-label');
+    var timeEl = document.getElementById('next-live-time');
     if (!dateEl || !badgeEl) return;
     var now = new Date();
     var jst = new Date(now.getTime() + (9*60 + now.getTimezoneOffset()) * 60000);
     var liveDays = [2, 5];
     var wd = ['日','月','火','水','木','金','土'];
+    var isBirthday = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 15; };
     var next = null;
     for (var add = 0; add < 8; add++) {
       var d = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate() + add, 23, 30);
       if (liveDays.indexOf(d.getDay()) === -1) continue;
+      if (isBirthday(d)) d.setHours(22, 0);
       var end = new Date(d.getTime() + 2*60*60000);
       if (jst < end) { next = d; break; }
     }
     if (!next) return;
     dateEl.textContent = (next.getMonth()+1) + '月' + next.getDate() + '日(' + wd[next.getDay()] + ')';
+    if (isBirthday(next)) {
+      if (labelEl) labelEl.textContent = '次のTikTokライブ・おかーしゃんの誕生日🎂';
+      if (timeEl) timeEl.textContent = '22:00';
+    }
     var startOf = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
     var diff = Math.round((startOf(next) - startOf(jst)) / 86400000);
-    badgeEl.textContent = diff === 0 ? '今日です！' : diff === 1 ? '明日です！' : 'あと' + diff + '日';
+    badgeEl.textContent = diff <= 0 ? '今日です！' : diff === 1 ? '明日です！' : 'あと' + diff + '日';
   })();
   </script>
 
