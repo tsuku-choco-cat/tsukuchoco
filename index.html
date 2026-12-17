@@ -61,6 +61,7 @@
     var liveDays = [2, 5];
     var wd = ['日','月','火','水','木','金','土'];
     var isBirthday = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 15; };
+    var isLiveAnniv = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 18; };
     var next = null;
     for (var add = 0; add < 8; add++) {
       var d = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate() + add, 23, 30);
@@ -75,6 +76,7 @@
       if (labelEl) labelEl.textContent = '次のTikTokライブ・おかーしゃんの誕生日🎂';
       if (timeEl) timeEl.textContent = '22:00';
     }
+    if (isLiveAnniv(next) && labelEl) labelEl.textContent = '次のTikTokライブ・配信はじめて7ヶ月記念🎉';
     var startOf = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
     var diff = Math.round((startOf(next) - startOf(jst)) / 86400000);
     badgeEl.textContent = diff <= 0 ? '今日です！' : diff === 1 ? '明日です！' : 'あと' + diff + '日';
