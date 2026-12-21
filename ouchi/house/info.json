@@ -1,0 +1,290 @@
+{
+ "name": "今日も６割ハウス",
+ "lead": "つくしちゃんとちょこちゃんの特等席は、ママのおひざの上。縁側でひなたぼっこもできる、あたたかいおうちです。",
+ "ai": "このおうちは、AI と一緒に作りました。家具と猫（つくしちゃん・ちょこちゃん）は、AI（Gemini）で描いた絵をもとに、3D を作る AI（Hunyuan 3D）で作っています。おうちの形は、Claude Code と Blender で組み立てました。",
+ "notice": "このページの3Dは、見て楽しむためのものです。保存・再配布は禁止です。",
+ "petNoHop": [
+  "uchinoko/chocochan.glb"
+ ],
+ "petName": "つくしちゃんとちょこちゃん",
+ "glb": "house.glb",
+ "rooms": [
+  {
+   "id": "all",
+   "name": "おうち全体",
+   "t": [
+    0,
+    -1.0,
+    1.4
+   ],
+   "d": 14
+  },
+  {
+   "id": "washitsu",
+   "name": "和室",
+   "t": [
+    -1.3,
+    0.2,
+    1.0
+   ],
+   "d": 4.6
+  },
+  {
+   "id": "irori",
+   "name": "いろりの間",
+   "t": [
+    1.3,
+    0.1,
+    1.0
+   ],
+   "d": 4.2,
+   "dir": [
+    -0.45,
+    -1,
+    0.4
+   ]
+  },
+  {
+   "id": "engawa",
+   "name": "縁側",
+   "t": [
+    0.6,
+    -2.0,
+    0.8
+   ],
+   "d": 3.2
+  },
+  {
+   "id": "garden",
+   "name": "お庭",
+   "t": [
+    -1.5,
+    -4.0,
+    0.5
+   ],
+   "d": 6.5
+  }
+ ],
+ "roomLights": [
+  [
+   -1.3,
+   -0.4,
+   2.1
+  ],
+  [
+   1.3,
+   -0.4,
+   2.1
+  ]
+ ],
+ "lanterns": [
+  [
+   -1.15,
+   -3.5,
+   0.85
+  ],
+  [
+   -2.25,
+   1.2,
+   0.9
+  ]
+ ],
+ "furniture": [
+  {
+   "id": "tansu1",
+   "name": "桐のたんす",
+   "file": "kagu/tansu.glb",
+   "room": "washitsu",
+   "x": -2.3,
+   "y": -0.863,
+   "z": 0.5,
+   "rot": 90,
+   "s": 1
+  },
+  {
+   "id": "nabe_zataku1",
+   "name": "ねこ鍋の座卓",
+   "file": "kagu/nabe_zataku.glb",
+   "room": "irori",
+   "x": 0.55,
+   "y": 0.85,
+   "z": 0.5,
+   "rot": 0,
+   "s": 1.299
+  },
+  {
+   "id": "andon1",
+   "name": "行灯",
+   "file": "kagu/andon.glb",
+   "room": "irori",
+   "x": 2.2,
+   "y": -0.9,
+   "z": 0.5,
+   "rot": 0,
+   "s": 1
+  },
+  {
+   "id": "bonsai1",
+   "name": "盆栽の黒松",
+   "file": "kagu/bonsai.glb",
+   "room": "engawa",
+   "x": 2.25,
+   "y": -1.95,
+   "z": 0.5,
+   "rot": -20,
+   "s": 1.04
+  },
+  {
+   "id": "tea_tray1",
+   "name": "お茶のお盆",
+   "file": "kagu/tea_tray.glb",
+   "room": "washitsu",
+   "x": -1.254,
+   "y": -0.096,
+   "z": 0.825,
+   "rot": 12.2,
+   "s": 0.952
+  },
+  {
+   "id": "tsukuchan1",
+   "name": "つくしちゃん",
+   "file": "uchinoko/tsukuchan.glb",
+   "room": "washitsu",
+   "x": -0.907,
+   "y": -1.136,
+   "z": 0.53,
+   "rot": 25,
+   "s": 0.8
+  },
+  {
+   "id": "chocochan1",
+   "name": "ちょこちゃん",
+   "file": "uchinoko/chocochan.glb",
+   "room": "washitsu",
+   "x": 0.613,
+   "y": -2.009,
+   "z": 0.561,
+   "rot": 30,
+   "s": 1
+  },
+  {
+   "id": "round_post1",
+   "name": "丸いポスト",
+   "file": "kagu/round_post.glb",
+   "room": "garden",
+   "x": 2.615,
+   "y": -5.708,
+   "z": 0,
+   "rot": 0,
+   "s": 0.728
+  },
+  {
+   "id": "manekineko1",
+   "name": "白い招き猫",
+   "file": "kagu/manekineko.glb",
+   "room": "washitsu",
+   "x": -2.3,
+   "y": -1.018,
+   "z": 1.2,
+   "rot": 90,
+   "s": 0.3
+  },
+  {
+   "id": "photo_frames1",
+   "name": "写真立て（つくしちゃんとちょこちゃん）",
+   "file": "kagu/photo_frames_tsukuchoco.glb",
+   "room": "washitsu",
+   "x": -2.3,
+   "y": -0.754,
+   "z": 1.2,
+   "rot": 90,
+   "s": 0.8
+  },
+  {
+   "id": "paper_bag1",
+   "name": "紙袋",
+   "file": "kagu/paper_bag.glb",
+   "room": "washitsu",
+   "x": -0.413,
+   "y": 0.872,
+   "z": 0.528,
+   "rot": -30,
+   "s": 0.6
+  },
+  {
+   "id": "megane1",
+   "name": "めがね",
+   "file": "kagu/megane.glb",
+   "room": "washitsu",
+   "x": -0.98,
+   "y": -0.42,
+   "z": 0.825,
+   "rot": -25,
+   "s": 1.4
+  },
+  {
+   "id": "donguri1",
+   "name": "どんぐり",
+   "file": "kagu/donguri.glb",
+   "room": "garden",
+   "x": -0.6,
+   "y": -1.85,
+   "z": 0,
+   "rot": 15,
+   "s": 2.5
+  },
+  {
+   "id": "kasa1",
+   "name": "黒いこうもり傘",
+   "file": "kagu/kasa.glb",
+   "room": "engawa",
+   "x": -2.6,
+   "y": -2.42,
+   "z": 0,
+   "rot": 0,
+   "s": 1
+  }
+ ],
+ "en": {
+  "name": "The 60%-Every-Day House",
+  "lead": "Tsuku-chan and Choco-chan's favorite seat is Mom's lap. A warm little home with an engawa porch for sunbathing.",
+  "ai": "This house was made together with AI. The furniture and the cats (Tsuku-chan and Choco-chan) were made in 3D by an AI (Hunyuan 3D) from pictures drawn by an AI (Gemini). The house itself was built with Claude Code and Blender.",
+  "notice": "The 3D models on this page are for viewing only. Saving or redistributing them is not allowed.",
+  "petName": "Tsuku-chan and Choco-chan",
+  "rooms": {
+   "all": "Whole house",
+   "washitsu": "Tatami room",
+   "irori": "Hearth room",
+   "engawa": "Engawa porch",
+   "garden": "Garden"
+  },
+  "frontLabel": "shoji"
+ },
+ "front": "^m_front-",
+ "frontLabel": "障子",
+ "petSleep": [
+  "uchinoko/chocochan.glb"
+ ],
+ "life": {
+  "koi": "m_koi",
+  "pond": "m_pond_water",
+  "tanzaku": [
+   1.9,
+   -2.13,
+   1.95
+  ],
+  "maple": [
+   -4.1,
+   2.4,
+   2.4,
+   0.8
+  ],
+  "fire": [
+   1.3,
+   0.0,
+   0.43
+  ],
+  "koiModel": "kagu/koi_kohaku.glb",
+  "koiFlip": true
+ }
+}
