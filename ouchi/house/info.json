@@ -14,10 +14,15 @@
    "name": "おうち全体",
    "t": [
     0,
-    -1.0,
-    1.4
+    -1.7,
+    1.25
    ],
-   "d": 14
+   "d": 14.2,
+   "dir": [
+    0.09,
+    -1,
+    0.27
+   ]
   },
   {
    "id": "washitsu",
@@ -56,13 +61,33 @@
   },
   {
    "id": "garden",
-   "name": "お庭",
+   "name": "お池",
    "t": [
-    -1.5,
-    -4.0,
-    0.5
+    -2.2,
+    -4.7,
+    0.35
    ],
-   "d": 6.5
+   "d": 5.4,
+   "dir": [
+    0.25,
+    -1,
+    0.55
+   ]
+  },
+  {
+   "id": "sand",
+   "name": "石庭",
+   "t": [
+    2.9,
+    -4.8,
+    0.4
+   ],
+   "d": 5.0,
+   "dir": [
+    -0.25,
+    -1,
+    0.6
+   ]
   }
  ],
  "roomLights": [
@@ -81,12 +106,33 @@
   [
    -1.15,
    -3.5,
-   0.85
+   0.84
   ],
   [
-   -2.25,
-   1.2,
-   0.9
+   -2.15,
+   -5.85,
+   0.38
+  ],
+  [
+   -2.0,
+   -2.43,
+   1.86
+  ],
+  [
+   2.1,
+   -0.95,
+   0.95
+  ],
+  [
+   2.95,
+   -3.95,
+   0.3
+  ],
+  [
+   -0.45,
+   -7.05,
+   0.72,
+   0.42
   ]
  ],
  "furniture": [
@@ -121,18 +167,8 @@
    "y": -0.9,
    "z": 0.5,
    "rot": 0,
-   "s": 1
-  },
-  {
-   "id": "bonsai1",
-   "name": "盆栽の黒松",
-   "file": "kagu/bonsai.glb",
-   "room": "engawa",
-   "x": 2.25,
-   "y": -1.95,
-   "z": 0.5,
-   "rot": -20,
-   "s": 1.04
+   "s": 1,
+   "lamp": 1.5
   },
   {
    "id": "tea_tray1",
@@ -172,10 +208,10 @@
    "name": "丸いポスト",
    "file": "kagu/round_post.glb",
    "room": "garden",
-   "x": 2.615,
-   "y": -5.708,
+   "x": 1.35,
+   "y": -6.75,
    "z": 0,
-   "rot": 0,
+   "rot": -12,
    "s": 0.728
   },
   {
@@ -187,7 +223,8 @@
    "y": -1.018,
    "z": 1.2,
    "rot": 90,
-   "s": 0.3
+   "s": 0.3,
+   "season": "newyear"
   },
   {
    "id": "photo_frames1",
@@ -198,7 +235,8 @@
    "y": -0.754,
    "z": 1.2,
    "rot": 90,
-   "s": 0.8
+   "s": 0.8,
+   "season": "newyear"
   },
   {
    "id": "paper_bag1",
@@ -243,8 +281,276 @@
    "z": 0,
    "rot": 0,
    "s": 1
+  },
+  {
+   "id": "tanuki1",
+   "name": "笠をかぶった狸の置物",
+   "file": "kagu/tanuki.glb",
+   "room": "garden",
+   "x": -0.84,
+   "y": -6.25,
+   "z": 0.13,
+   "rot": 14,
+   "s": 1.2
+  },
+  {
+   "id": "bonsai2",
+   "name": "盆栽の黒松",
+   "file": "kagu/bonsai.glb",
+   "room": "washitsu",
+   "x": -2.02,
+   "y": 1.88,
+   "z": 0.67,
+   "rot": 0,
+   "s": 0.835,
+   "season": "normal"
+  },
+  {
+   "id": "photo_frames2",
+   "name": "写真立て（つくしちゃんとちょこちゃん）",
+   "file": "kagu/photo_frames_tsukuchoco.glb",
+   "room": "washitsu",
+   "x": -0.95,
+   "y": 2.03,
+   "z": 1.43,
+   "rot": 8,
+   "s": 1.07,
+   "season": "normal"
+  },
+  {
+   "id": "manekineko2",
+   "name": "白い招き猫",
+   "file": "kagu/manekineko.glb",
+   "room": "washitsu",
+   "x": -0.62,
+   "y": 1.98,
+   "z": 0.57,
+   "rot": 6,
+   "s": 0.3,
+   "season": "normal"
+  },
+  {
+   "id": "kagamimochi1",
+   "name": "鏡もち",
+   "file": "kagu/kagamimochi.glb",
+   "room": "washitsu",
+   "x": -2.0,
+   "y": 1.88,
+   "z": 0.67,
+   "rot": 0,
+   "s": 0.97,
+   "season": "newyear"
+  },
+  {
+   "id": "hitsuji1",
+   "name": "羊（2027年の干支）",
+   "file": "kagu/sheep.glb",
+   "room": "washitsu",
+   "x": -0.95,
+   "y": 2.02,
+   "z": 1.43,
+   "rot": 10,
+   "s": 1.08,
+   "season": "newyear",
+   "year": 2027
+  },
+  {
+   "id": "daruma2",
+   "name": "だるま（片目）",
+   "file": "kagu/daruma_katame.glb",
+   "room": "washitsu",
+   "x": -0.36,
+   "y": 2.02,
+   "z": 1.16,
+   "rot": -8,
+   "s": 1.08,
+   "season": "normal"
+  },
+  {
+   "id": "daruma1",
+   "name": "だるま（目を入れる前）",
+   "file": "kagu/daruma.glb",
+   "room": "washitsu",
+   "x": -0.36,
+   "y": 2.02,
+   "z": 1.16,
+   "rot": -8,
+   "s": 1.08,
+   "season": "newyear"
+  },
+  {
+   "id": "kumade1",
+   "name": "熊手",
+   "file": "kagu/kumade.glb",
+   "room": "washitsu",
+   "x": -0.62,
+   "y": 1.98,
+   "z": 0.57,
+   "rot": 0,
+   "s": 0.7,
+   "season": "newyear"
   }
  ],
+ "front": "^m_front-",
+ "frontLabel": "障子",
+ "petSleep": [
+  "uchinoko/chocochan.glb"
+ ],
+ "life": {
+  "koi": "m_koi",
+  "pond": "m_pond_water",
+  "maple": [
+   -4.1,
+   2.3,
+   2.4,
+   0.9
+  ],
+  "fire": [
+   1.3,
+   0.0,
+   0.43
+  ],
+  "koiModel": "kagu/koi_kohaku.glb",
+  "koiFlip": true,
+  "ripple": [
+   [
+    -4.2,
+    -4.4,
+    -0.03,
+    0.4
+   ],
+   [
+    -1.85,
+    -5.2,
+    -0.03,
+    0.25
+   ]
+  ],
+  "fall": [
+   -4.245,
+   -4.313,
+   -0.035
+  ],
+  "koiCenter": [
+   -2.42,
+   -4.5
+  ],
+  "koiMaxR": 0.42,
+  "furin": {
+   "x": 1.9,
+   "y": -2.13,
+   "top": 2.425,
+   "bell": 2.0836,
+   "mid": 2.0,
+   "tan": 1.845,
+   "art": "furin_e.webp",
+   "paper": "furin_tan.webp"
+  },
+  "shishiPos": [
+   -1.4,
+   -5.42,
+   0.42
+  ],
+  "water": [
+   [
+    -4.2,
+    -4.35,
+    0.3,
+    1.0
+   ],
+   [
+    -1.6,
+    -5.42,
+    0.4,
+    0.55
+   ],
+   [
+    1.75,
+    -3.1,
+    0.5,
+    0.22
+   ]
+  ]
+ },
+ "lampGlow": [
+  [
+   -1.15,
+   -3.5,
+   0.84,
+   1.25,
+   0
+  ],
+  [
+   -2.15,
+   -5.85,
+   0.38,
+   1.05,
+   1
+  ],
+  [
+   -2.0,
+   -2.43,
+   1.88,
+   1.0,
+   2
+  ],
+  [
+   2.2,
+   -0.9,
+   0.75,
+   1.0,
+   3
+  ],
+  [
+   -0.3,
+   -4.3,
+   0.2,
+   0.75,
+   4
+  ],
+  [
+   1.0,
+   -5.2,
+   0.2,
+   0.75,
+   5
+  ],
+  [
+   -0.36,
+   -6.88,
+   0.2,
+   0.75,
+   6
+  ],
+  [
+   2.95,
+   -3.85,
+   0.2,
+   0.75,
+   7
+  ]
+ ],
+ "lampPool": [
+  [
+   -0.3,
+   -4.3,
+   0.85
+  ],
+  [
+   1.0,
+   -5.2,
+   0.85
+  ],
+  [
+   -0.36,
+   -6.88,
+   0.85
+  ]
+ ],
+ "newyear": {
+  "from": "12-26",
+  "to": "01-11"
+ },
  "en": {
   "name": "The 60%-Every-Day House",
   "lead": "Tsuku-chan and Choco-chan's favorite seat is Mom's lap. A warm little home with an engawa porch for sunbathing.",
@@ -256,35 +562,9 @@
    "washitsu": "Tatami room",
    "irori": "Hearth room",
    "engawa": "Engawa porch",
-   "garden": "Garden"
+   "garden": "Pond",
+   "sand": "Rock garden"
   },
   "frontLabel": "shoji"
- },
- "front": "^m_front-",
- "frontLabel": "障子",
- "petSleep": [
-  "uchinoko/chocochan.glb"
- ],
- "life": {
-  "koi": "m_koi",
-  "pond": "m_pond_water",
-  "tanzaku": [
-   1.9,
-   -2.13,
-   1.95
-  ],
-  "maple": [
-   -4.1,
-   2.4,
-   2.4,
-   0.8
-  ],
-  "fire": [
-   1.3,
-   0.0,
-   0.43
-  ],
-  "koiModel": "kagu/koi_kohaku.glb",
-  "koiFlip": true
  }
 }
