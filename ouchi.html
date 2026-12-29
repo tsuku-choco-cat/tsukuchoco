@@ -36,6 +36,7 @@
   .o3-btns.time button { border-color: #7fa889; }
   .o3-btns.time button[aria-pressed="true"] { background: var(--mint); color: #3a2a22; }
   .o3-btns button:focus-visible, .o3-full:focus-visible { outline: 3px dashed var(--ink); outline-offset: 2px; }
+  .o3-nav { display: flex; flex-wrap: wrap; gap: 8px; }
   .o3-under { display: grid; gap: 10px; }
   .o3-hint, .o3-note { text-align: center; font-size: 13px; color: var(--muted); margin: 0; }
   .o3-note a { color: var(--accent-deep); }
@@ -57,7 +58,7 @@
 <body>
 <main class="wrap">
   <header class="album-head">
-    <a class="back" href="index.html" data-i18n="back">← トップへ</a>
+    <div class="o3-nav"><a class="back" href="index.html" data-i18n="back">← トップへ</a><a class="back" id="o3Others" href="https://yumebako-craft.jamnoniwa.com/" target="_blank" rel="noopener">🏡 ほかの子のおうちを見に行く</a></div>
     <h1 class="album-title" id="o3Title">今日も６割ハウス</h1>
   </header>
   <p class="lead-small" id="o3Lead"></p>
@@ -106,10 +107,10 @@ const stage = $("o3Stage"), loading = $("o3Loading");
 /* ---------- ことば（日本語 / English）。サイトの言語ボタン（site.js）に合わせて切りかわる ---------- */
 const UI = {
   ja: { loading: "おうちを読みこんでいます…", fail: "おうちが読みこめませんでした。ページを読み直してみてください。", day: "☀️ 昼", night: "🌙 夜",
-        full: "⛶ 全画面", close: "✕ 閉じる", frontOff: "{n}を外す", frontOn: "{n}をもどす", hint: "ドラッグで回転、ピンチやホイールで拡大。右ドラッグ（2本指）で横に動かせます。", pet: "{n}をタップすると、よろこびます。",
+        full: "⛶ 全画面", close: "✕ 閉じる", frontOff: "{n}を外す", frontOn: "{n}をもどす", others: "🏡 ほかの子のおうちを見に行く", sndOn: "🔈 まわりの音", sndOff: "🔊 音を止める", hint: "ドラッグで回転、ピンチやホイールで拡大。右ドラッグ（2本指）で横に動かせます。", pet: "{n}をタップすると、よろこびます。",
         credit: "このおうちは、肉球ヴィレッジ（夢箱クラフト）の「おうちづくりキット」で作りました。", village: "肉球ヴィレッジ", title: "{name}｜つくしとちょこのおうち" },
   en: { loading: "Loading the house…", fail: "The house could not be loaded. Please reload the page.", day: "☀️ Day", night: "🌙 Night",
-        full: "⛶ Full screen", close: "✕ Close", frontOff: "Remove the {n}", frontOn: "Put the {n} back", hint: "Drag to turn, pinch or scroll to zoom, right-drag (two fingers) to move.", pet: "Tap {n} to make them happy.",
+        full: "⛶ Full screen", close: "✕ Close", frontOff: "Remove the {n}", frontOn: "Put the {n} back", others: "🏡 Visit other pets' homes", sndOn: "🔈 Sounds", sndOff: "🔊 Stop sounds", hint: "Drag to turn, pinch or scroll to zoom, right-drag (two fingers) to move.", pet: "Tap {n} to make them happy.",
         credit: "This house was made with the house-making kit of Nikukyu Village (Yumebako Craft).", village: "Nikukyu Village", title: "{name} | Tsukushi & Choco's Home" }
 };
 const VILLAGE = "https://yumebako-craft.jamnoniwa.com/";
@@ -139,20 +140,53 @@ const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.position.set(-10, 18,
 sun.castShadow = !MOBILE; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 }); scene.add(sun);
 const roomLights = (info.roomLights || []).map(p => { const l = new THREE.PointLight(0xffd9a8, 2.0, 5, 1.6); l.position.copy(B(p)); scene.add(l); return l; });
-const lanternLights = (info.lanterns || []).map(p => { const l = new THREE.PointLight(0xffc27a, 0, 3.5, 1.8); l.position.copy(B(p)); scene.add(l); return l; });
+const lanternLights = (info.lanterns || []).map(p => { const l = new THREE.PointLight(0xffb06a, 0, 4.2, 1.7); l.userData.k = p[3] ?? 1; /* 4つめの数＝明るさの倍率 */ l.position.copy(B(p)); scene.add(l); return l; });
+
+/* ---------- 灯り（12/29）：紙があたたかく光る・まわりがぼうっと明るい・火がかすかにゆらぐ ----------
+   info.json の "lampGlow"：[[x, y, z, 大きさ, ゆらぎの番号], …]（灯りのまん中。Blender の向き）
+   "lampPool"：[[x, y, 半径], …]（地面に落ちる光。電球を増やさずに明るく見せる）。家具は furniture に "lamp": 明るさ、と書くと紙の部分が光る */
+const glowTex = stops => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([a, s]) => g.addColorStop(a, s)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
+const haloTex = glowTex([[0, "rgba(255,190,110,.6)"], [0.1, "rgba(255,168,84,.4)"], [0.3, "rgba(255,140,56,.17)"], [0.6, "rgba(255,130,50,.06)"], [1, "rgba(255,120,40,0)"]]);
+const poolTex = glowTex([[0, "rgba(255,190,110,.6)"], [0.3, "rgba(255,170,90,.34)"], [0.7, "rgba(255,150,70,.09)"], [1, "rgba(255,140,60,0)"]]);
+const flick = (t, i) => 0.93 + 0.045 * Math.sin(t * 2.3 + i * 2.1) + 0.03 * Math.sin(t * 5.7 + i * 4.3) + 0.015 * Math.sin(t * 11.9 + i);
+const halos = (info.lampGlow || []).map(([x, y, z, s = 1, k = 0]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); m.scale.setScalar(s); m.userData = { p: B([x, y, z]), k }; m.raycast = () => {}; scene.add(m); return m; });
+const pools = (info.lampPool || []).map(([x, y, r], k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: poolTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.copy(B([x, y, 0.05])); m.raycast = () => {}; scene.add(m); return m; });
+const lampMats = [];                                              // 光る家具（行灯など）の素材
+const lampCol = new THREE.Color(0xff7a20);
+function lampTick(t) {
+  for (const h of halos) { h.visible = isNight; if (!isNight) continue; h.position.copy(h.userData.p).addScaledVector(camera.position.clone().sub(h.userData.p).normalize(), 0.2); h.material.opacity = flick(t, h.userData.k); }
+  pools.forEach((p, k) => { p.visible = isNight; p.material.opacity = flick(t, k + 3); });
+  if (isNight) lanternLights.forEach((l, k) => { l.intensity = 4.2 * l.userData.k * flick(t, k); });
+}
+/* 夜空：星と月 */
+const night = new THREE.Group(); night.visible = false; scene.add(night);
+{ const v = []; for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, e = Math.asin(0.01 + 0.97 * Math.pow(Math.random(), 1.7)); v.push(90 * Math.cos(e) * Math.cos(a), 90 * Math.sin(e), 90 * Math.cos(e) * Math.sin(a)); }
+  const mk = (arr, size, op) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex([[0, "rgba(255,255,255,1)"], [0.35, "rgba(220,230,255,.6)"], [1, "rgba(200,215,255,0)"]]), size, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); p.raycast = () => {}; night.add(p); };
+  mk(v.slice(0, 1080), 0.55, 0.75); mk(v.slice(1080), 1.1, 0.95);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, "rgba(255,247,222,1)"], [0.27, "rgba(255,243,212,1)"], [0.3, "rgba(255,236,196,.32)"], [0.5, "rgba(255,230,190,.1)"], [1, "rgba(255,230,190,0)"]]), depthWrite: false, transparent: true, toneMapped: false })); moon.position.set(-30, 8, -80); moon.scale.setScalar(12); moon.raycast = () => {}; night.add(moon); }
 
 /* ---------- おうちを読みこむ ---------- */
 const glows = [];
 const frontMeshes = [], FRONT_RE = info.front ? new RegExp(info.front) : null;   // 正面の障子（info.json の "front"）。ボタンで外せる
+const tenbu = { a: { parts: [], x: 0, to: 0 }, b: { parts: [], x: 0, to: 0 }, w: LIFE_TENBU() };   // 天袋のふすま：a＝左（右へすべる）、b＝右（左へすべる）
+function LIFE_TENBU() { return info.life?.tenbu || 0.57; }
 const draco = new DRACOLoader(); draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/");
 const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
-loader.load(DIR + info.glb, g => {
+loader.load(DIR + info.glb + "?v=1229", g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = !MOBILE;
     const n = o.name;
     if (/^m_shoji/.test(n)) o.material.emissive = new THREE.Color(0xffd9a0);   // 障子は夜、中のあかりで光る
     if (/^m_(glow_|shoji)/.test(n)) glows.push(o.material);
+    if (/^m_glow_lamp/.test(n)) { o.material.emissive = lampCol.clone(); o.material.userData.lamp = true; o.castShadow = false; }   // 灯りの紙は、あたたかいだいだい色
+    if (/^m_shishi_(bamboo|inside)/.test(n)) (life.shishi ||= []).push(o);
+    if (/^m_shishi_water/.test(n)) life.shishiW = o;
+    if (/^m_tenbu_[ab]_/.test(n)) (tenbu[n[8]].parts).push(o);
+    if (/^m_taki_water/.test(n)) fallSetup(o);
+    if (/^m_ukiha_/.test(n)) floatSetup(o);
+    if (/^m_furin_/.test(n)) (life.furinParts ||= {})[n.slice(8)] = o;
+    if (/^m_(sand|mizu|taki_water|pond_water)/.test(n)) o.castShadow = false;                     // 名前が glow_ の素材は、夜に光る
     if (/^m_ground/.test(n)) o.castShadow = false;
     if (FRONT_RE && FRONT_RE.test(n)) frontMeshes.push(o);
   });
@@ -160,13 +194,18 @@ loader.load(DIR + info.glb, g => {
 }, undefined, err => { $("o3LoadText").textContent = u("fail"); $("o3LoadText").dataset.err = 1; console.error(err); });
 
 /* ---------- 家具とうちの子（info.json の furniture） ---------- */
-const FURN = info.furniture || [];
+/* お正月だけの家具（12/29）：info.json の家具に season を書く。"newyear"＝お正月の間だけ、"normal"＝お正月いがい、なし＝いつも。year があれば、その年のお正月だけ（干支）
+   期間は info.newyear（from〜to、見る人の時計の日付）。ためすとき：?season=newyear ／ ?season=normal ／ ?date=2027-01-12 */
+const NEWYEAR = (() => { const q = new URLSearchParams(location.search), D = q.get("date") ? new Date(q.get("date") + "T12:00") : new Date(), md = String(D.getMonth() + 1).padStart(2, "0") + "-" + String(D.getDate()).padStart(2, "0"), N = info.newyear;
+  const on = q.get("season") ? q.get("season") === "newyear" : !!N && (md >= N.from || md <= N.to); return { on, year: D.getFullYear() + (D.getMonth() > 5 ? 1 : 0) }; })();
+const FURN = (info.furniture || []).filter(f => !f.season || (f.season === "newyear") === NEWYEAR.on && (!f.year || f.year === NEWYEAR.year));
 function furnLoad(it) {
   loader.load(ROOT + it.file, g => {
     const o = g.scene; o.position.copy(B([it.x || 0, it.y || 0, it.z || 0])); o.rotation.y = (it.rot || 0) * Math.PI / 180; o.scale.setScalar(it.s || 1);
     o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !MOBILE; });
-    it.obj = o; scene.add(o);
-  }, undefined, err => console.warn("読めません:", it.file, err));
+    if (it.lamp) o.traverse(m => { if (!m.isMesh || !m.material.map) return; m.material.emissiveMap = m.material.map; m.material.emissive = lampCol.clone(); m.material.userData.lampPow = it.lamp; lampMats.push(m.material); });
+    it.obj = o; it.loading = false; scene.add(o); applyTime();
+  }, undefined, err => { it.loading = false; console.warn("読めません:", it.file, err); });
 }
 FURN.forEach(furnLoad);
 
@@ -190,11 +229,12 @@ const H = new Date().getHours();
 let isNight = H >= 18 || H < 6;
 function applyTime() {
   stage.classList.toggle("night", isNight);
-  hemi.intensity = isNight ? 0.25 : 1.25; hemi.color.set(isNight ? 0x7d8fb8 : 0xf3eee2);
-  sun.intensity = isNight ? 0.35 : 2.6; sun.color.set(isNight ? 0x9fb3d9 : 0xfff0dc);
+  night.visible = isNight; hemi.intensity = isNight ? 0.34 : 1.25; hemi.color.set(isNight ? 0x7d8fb8 : 0xf3eee2);
+  sun.intensity = isNight ? 0.6 : 2.6; sun.color.set(isNight ? 0x9fb3d9 : 0xfff0dc);
   roomLights.forEach(l => l.intensity = isNight ? 4 : 2.0);
-  lanternLights.forEach(l => l.intensity = isNight ? 3 : 0);
-  glows.forEach(m => { m.emissiveIntensity = isNight ? 1.6 : 0.3; });
+  lanternLights.forEach(l => l.intensity = isNight ? 3 * l.userData.k : 0);
+  glows.forEach(m => { m.emissiveIntensity = isNight ? (m.userData.lamp ? 1.25 : 1.6) : (m.userData.lamp ? 0 : 0.3); });
+  lampMats.forEach(m => { m.emissiveIntensity = isNight ? m.userData.lampPow : 0; });
   document.querySelectorAll("#o3Times button[data-time]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.time === "night") === isNight));
 }
 for (const id of ["day", "night"]) {
@@ -224,6 +264,9 @@ renderer.domElement.addEventListener("pointerup", e => {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
+  if (tenbuTap()) return;                                        // 床の間の上の棚（天袋）をタップ → ふすまが開く
+  if (shishiTap()) return;                                       // ししおどしをタップ → かたむいて「カコン」
+  if (furinTap()) return;                                        // 風鈴をタップ → ちりん
   roomZoom();   // 12/20 部屋をクリック → その部屋へ寄る（ボタンを押したときと同じ）
   const pet = FURN.find(it => it.obj && isPet(it) && ray.intersectObject(it.obj, true).length);
   if (pet) petJoy(pet, e.clientX - r.left, e.clientY - r.top);
@@ -284,7 +327,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !fsEl() &&
 function texts() {
   const name = tx("name");
   $("o3Title").textContent = name; document.title = u("title", name);
-  $("o3Lead").textContent = tx("lead");
+  $("o3Lead").textContent = tx("lead"); $("o3Others").textContent = u("others"); $("o3Others").href = VILLAGE;
   if (loading.classList.contains("done") === false && !$("o3LoadText").dataset.err) $("o3LoadText").textContent = u("loading");
   const pets = (lang() === "en" && EN.petName) || info.petName || "";
   $("o3Hint").textContent = u("hint") + (pets ? " " + u("pet", pets) : "");
@@ -338,12 +381,13 @@ function fireTick(t) {
   }
 }
 function lifeSetup(root) {
+  furinSetup();
   if (info.life === false) return;
   root.updateMatrixWorld(true);
   fireSetup(root);
   const koi = LIFE.koi && root.getObjectByName(LIFE.koi), pond = LIFE.pond && root.getObjectByName(LIFE.pond);
   if (koi && pond) {                                     // 鯉を1匹ずつに分けて、池のまん中のまわりを、頭を進む向きにして泳がせる
-    const pc = pond.getWorldPosition(new THREE.Vector3()), g = koi.geometry, pos = g.attributes.position, n = pos.count;
+    const pc = LIFE.koiCenter ? B([...LIFE.koiCenter, 0]) : pond.getWorldPosition(new THREE.Vector3()), g = koi.geometry, pos = g.attributes.position, n = pos.count;
     const par = [...Array(n).keys()], f = i => par[i] === i ? i : (par[i] = f(par[i]));
     const ix = g.index ? g.index.array : [...Array(n).keys()];
     for (let k = 0; k < ix.length; k += 3) { par[f(ix[k + 1])] = f(ix[k]); par[f(ix[k + 2])] = f(ix[k]); }
@@ -360,7 +404,7 @@ function lifeSetup(root) {
       sub.setIndex(tri); sub.computeVertexNormals();
       const m = new THREE.Group(), grain = new THREE.Mesh(sub, koi.material); grain.castShadow = koi.castShadow; m.add(grain); scene.add(m);
       sub.computeBoundingBox();
-      life.koi.push({ m, grain, len: sub.boundingBox.max.x - sub.boundingBox.min.x, pc, y: c.y, r: Math.hypot(c.x - pc.x, c.z - pc.z), ph: Math.atan2(c.z - pc.z, c.x - pc.x) });
+      life.koi.push({ m, grain, len: sub.boundingBox.max.x - sub.boundingBox.min.x, pc, y: c.y, r: Math.min(LIFE.koiMaxR || 9, Math.hypot(c.x - pc.x, c.z - pc.z)), ph: Math.atan2(c.z - pc.z, c.x - pc.x) });
     }
     koi.visible = false;
     /* 12/21 鯉の3D（info.json の life.koiModel。Hunyuan で作った鯉。koiFlip: true は頭が -x 向きの鯉を前に向ける）が読めたら、米粒の鯉と入れかえる。泳ぎ方はそのまま */
@@ -388,12 +432,195 @@ function lifeSetup(root) {
     });
   }
 }
+/* 滝：水のすじを2枚重ねて、ちがう速さで流す。落ちた所に、しぶきと白いあわ（info.json の life.fall：[x, y, z]＝水の落ちる所） */
+const fall = { tex: [], drops: null, foam: [] };
+function fallSetup(o) {
+  const mk = (n, wMin, wMax, al) => { const c = document.createElement("canvas"); c.width = 128; c.height = 512; const x = c.getContext("2d");
+    for (let i = 0; i < n; i++) { const px = 6 + Math.random() * 116, w = wMin + Math.random() * (wMax - wMin), y = Math.random() * 512, h = 120 + Math.random() * 300;
+      for (const oy of [0, -512]) { const g = x.createLinearGradient(0, y + oy, 0, y + oy + h); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, `rgba(255,255,255,${al * (0.5 + Math.random() * 0.5)})`); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(px, y + oy, w, h); } }
+    const e = x.createLinearGradient(0, 0, 128, 0); e.addColorStop(0, "rgba(0,0,0,1)"); e.addColorStop(0.14, "rgba(0,0,0,0)"); e.addColorStop(0.86, "rgba(0,0,0,0)"); e.addColorStop(1, "rgba(0,0,0,1)"); x.globalCompositeOperation = "destination-out"; x.fillStyle = e; x.fillRect(0, 0, 128, 512);
+    const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const mat = (map, op, col) => new THREE.MeshStandardMaterial({ map, color: col, transparent: true, opacity: op, roughness: 0.25, depthWrite: false, side: THREE.DoubleSide });
+  const A = mk(70, 4, 16, 0.55), C = mk(46, 1.5, 5, 0.95); o.material = mat(A, 0.85, 0xc4dfe4); o.castShadow = false; o.renderOrder = 1; o.geometry.computeVertexNormals();
+  const o2 = o.clone(); o2.material = mat(C, 0.95, 0xffffff); o2.position.add(B([0.007, -0.012, 0.004])); o2.renderOrder = 2; scene.add(o2);
+  fall.tex = [[A, 0.55], [C, 0.85]]; if (!LIFE.fall) return;
+  const p = B(LIFE.fall), N = 34, pos = new Float32Array(N * 3); fall.p = p; fall.d = [...Array(N)].map(() => ({ a: Math.random() }));
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  fall.drops = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex([[0, "rgba(255,255,255,1)"], [0.5, "rgba(255,255,255,.6)"], [1, "rgba(255,255,255,0)"]]), size: 0.035, transparent: true, opacity: 0.8, depthWrite: false })); fall.drops.frustumCulled = false; fall.drops.raycast = () => {}; scene.add(fall.drops);
+  const ft = glowTex([[0, "rgba(255,255,255,.8)"], [0.45, "rgba(255,255,255,.38)"], [1, "rgba(255,255,255,0)"]]);
+  for (let k = 0; k < 7; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshStandardMaterial({ map: ft, transparent: true, depthWrite: false })); const s = (k - 3) * 0.05; m.rotation.x = -Math.PI / 2; m.position.copy(p).add(B([0.866 * s + 0.02, 0.5 * s - 0.02, 0.006 + k * 0.0006])); m.raycast = () => {}; scene.add(m); fall.foam.push(m); }
+}
+/* 風鈴（12/29）：透けるガラス（まわりほど白く光る・空と灯りが映りこむ）に、内がわの絵。鈴 → 舌と短冊 → 短冊のねじれ、の順に大きくゆれる。タップすると「ちりん」
+   info.json の life.furin：x, y ＝つるす所、top＝ひもの上、bell＝鈴のてっぺん、mid＝鈴のまん中、tan＝短冊の上、art・paper＝絵（house/ の中） */
+const fu = { on: false };
+function furinSetup() {
+  const F = LIFE.furin, P = life.furinParts; if (!F || !P || !P.glass) return;
+  const tex = (f, a) => { const t = new THREE.TextureLoader().load(DIR + f); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+  // 映りこみ：空・地面・明るい窓を小さな絵にかいて使う（昼と夜の2枚）
+  const pm = new THREE.PMREMGenerator(renderer), env = night => { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128);
+    for (const [k, v] of night ? [[0, "#0c1226"], [0.5, "#1b2238"], [0.55, "#1a1710"], [1, "#0d0c08"]] : [[0, "#a9c8dc"], [0.48, "#eaf3f6"], [0.54, "#8c9a6c"], [1, "#4f5c38"]]) g.addColorStop(k, v); x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+    x.fillStyle = night ? "#ffb765" : "#ffffff"; for (const [a, b, w, h] of night ? [[52, 58, 9, 9], [96, 66, 7, 9], [180, 44, 34, 22]] : [[44, 22, 20, 26], [70, 22, 8, 26], [178, 40, 26, 20]]) x.fillRect(a, b, w, h);
+    const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return pm.fromEquirectangular(t).texture; };
+  fu.env = [env(false), env(true)];
+  const glass = side => { const m = new THREE.MeshPhysicalMaterial({ color: 0xd6edf3, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false, side, envMap: fu.env[0], envMapIntensity: 1.3, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03 });
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6); float sp = dot(totalSpecular + clearcoatSpecularDirect + clearcoatSpecularIndirect, vec3(0.333));
+      diffuseColor.a = clamp(0.07 + 0.5 * fr + sp * 1.1, 0.0, 0.92);\n#include <opaque_fragment>`); }; return m; };
+  const A = new THREE.Group(), S = new THREE.Group(), T = new THREE.Group(), at = z => B([F.x, F.y, z]);
+  A.position.copy(at(F.top)); S.position.copy(at(F.bell)).sub(at(F.top)); T.position.copy(at(F.tan)).sub(at(F.bell)); A.add(S); S.add(T); scene.add(A);
+  const put = (o, g, z, ord = 0) => { g.add(o); o.position.copy(at(z)).negate(); o.quaternion.identity(); o.renderOrder = ord; o.castShadow = o.receiveShadow = false; };
+  const twin = (o, g, z, mk, a, b) => { const k = o.clone(); o.material = mk(THREE.BackSide); k.material = mk(THREE.FrontSide); put(o, g, z, a); put(k, g, z, b); return [o.material, k.material]; };
+  for (const o of Object.values(P)) { o.updateMatrixWorld(true); o.geometry.applyMatrix4(o.matrixWorld); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); }   // 部品ごとの基準をそろえる
+  const art = tex(F.art), paper = tex(F.paper);
+  fu.glass = twin(P.glass, A, F.top, glass, 11, 16);
+  fu.art = twin(P.art, A, F.top, side => new THREE.MeshStandardMaterial({ map: art, transparent: true, depthWrite: false, side, roughness: 0.5, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.25 }), 12, 15);
+  P.rim.material = new THREE.MeshStandardMaterial({ color: 0xe4f5f8, transparent: true, opacity: 0.75, roughness: 0.08, envMap: fu.env[0], depthWrite: false }); put(P.rim, A, F.top, 14); put(P.ito, A, F.top);
+  put(P.ito2, S, F.bell); put(P.zetsu, S, F.bell); P.zetsu.material = new THREE.MeshStandardMaterial({ color: 0xe8f4f6, roughness: 0.08, envMap: fu.env[0] });
+  P.tan.material = new THREE.MeshStandardMaterial({ map: paper, roughness: 0.92, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: paper, emissiveIntensity: 0.22 }); put(P.tan, T, F.tan); P.tan.castShadow = !MOBILE;
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, F.bell - F.tan + 0.36), new THREE.MeshBasicMaterial()); hit.position.copy(at((F.bell + F.tan - 0.3) / 2)); hit.visible = false; hit.updateMatrixWorld(); fu.hit = hit;
+  Object.assign(fu, { on: true, A, S, T, mats: [...fu.glass, P.rim.material, P.zetsu.material], k: 0 }); fu.setNight = () => { fu.mats.forEach(m => m.envMap = fu.env[isNight ? 1 : 0]); fu.art.forEach(m => { m.emissiveIntensity = isNight ? 0.35 : 0.25; m.emissive.set(isNight ? 0xffc890 : 0xffffff); }); P.tan.material.emissive.set(isNight ? 0xffc890 : 0xffffff); fu.n = isNight; }; fu.setNight();
+}
+function furinTick(dt, t) {
+  if (!fu.on) return; if (fu.n !== isNight) fu.setNight();
+  fu.k *= Math.exp(-dt * 0.9);                            // タップしたときの大きなゆれは、だんだんおさまる
+  const wind = 0.55 + 0.45 * Math.sin(t * 0.31) * Math.sin(t * 0.17 + 1), k = fu.k;       // 風は強くなったり弱くなったり
+  fu.A.rotation.set(0.018 * wind * Math.sin(t * 1.7) + 0.09 * k * Math.sin(t * 7), 0.22 * Math.sin(t * 0.23), 0.024 * wind * Math.sin(t * 1.35 + 0.6) + 0.05 * k * Math.sin(t * 6.1));
+  fu.S.rotation.set(0.05 * wind * Math.sin(t * 1.7 - 0.7) + 0.13 * k * Math.sin(t * 7 - 1), 0, 0.055 * wind * Math.sin(t * 1.35 - 0.2) + 0.11 * k * Math.sin(t * 6.1 - 1));
+  fu.T.rotation.set(0.16 * wind * Math.sin(t * 1.9 - 1.2) + 0.2 * k * Math.sin(t * 6 - 2), 0.5 * wind * Math.sin(t * 0.8) + 0.5 * k * Math.sin(t * 4), 0.05 * wind * Math.sin(t * 1.5 - 1));
+}
+/* まわりの音（12/29）：リリーのツリーハウスと同じで、「🔈 まわりの音」のボタンを押したときだけ鳴る（はじめは止まっている）。音のファイルは使わず、その場で作る
+   ・ししおどし：動きに合わせて「カコン」（見ている所から遠いほど小さい） ・風鈴：ときどき、そっと。どちらもタップでも鳴る
+   ・水：小さな泡の音をたくさん重ねた「チョロチョロ」（life.water＝滝・ししおどしの竹・つくばい。4つめは強さ。近いほど大きい）
+   ・いろりの間にいる間は、火の「パチパチ」（ほかの部屋へ行くと、すっと消える） */
+const shi = { t: 0, tap: false }, snd = { on: false, C: null, out: null, fire: null, src: null, nextFurin: 0, water: null, nextDrop: 0 }; window.KIT_SND = snd;
+const shiPos = LIFE.shishiPos && B(LIFE.shishiPos), shiHit = shiPos && new THREE.Mesh(new THREE.SphereGeometry(0.42), new THREE.MeshBasicMaterial());
+if (shiHit) { shiHit.position.copy(shiPos); shiHit.updateMatrixWorld(); }
+function sndStart() {
+  if (!snd.C) {
+    const C = snd.C = new (window.AudioContext || window.webkitAudioContext)(), cp = C.createDynamicsCompressor(); cp.threshold.value = -10; cp.ratio.value = 6;
+    snd.out = C.createGain(); snd.out.gain.value = 0.8; snd.out.connect(cp).connect(C.destination);
+    snd.fire = C.createGain(); snd.fire.gain.value = 0; snd.fire.connect(snd.out);
+    snd.water = C.createGain(); snd.water.gain.value = 0; snd.water.connect(snd.out);
+    const s2 = C.createBufferSource(), bp = C.createBiquadFilter(), wg = C.createGain(); const n = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), nd = n.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; snd.noise = n;
+    s2.buffer = n; s2.loop = true; bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 0.6; wg.gain.value = 0.022; s2.connect(bp).connect(wg).connect(snd.water); s2.start();   // うすい「さー」
+  }
+  snd.C.resume(); snd.on = true; snd.nextFurin = snd.C.currentTime + 4;
+}
+function sndStop() { snd.on = false; if (snd.C) snd.C.suspend(); }
+const HI = { url: DIR + "hi.m4a", from: 0.2, len: 36.5, vol: 1.7 };   // いろりの火の音（Freesound 729395・HECKFRICKER・CC0。src/hi_loop.py で、つなぎ目のないくり返し用に整えたもの）
+function fireLoad() {                                     // 「まわりの音」を入れて、いろりの間に初めて入った時だけ読みこむ
+  if (snd.src) return; snd.src = true; const C = snd.C;
+  fetch(HI.url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => C.decodeAudioData(a)).then(buf => {
+    const s = C.createBufferSource(), g = C.createGain(); s.buffer = buf; s.loop = true; s.loopStart = HI.from; s.loopEnd = HI.from + HI.len; g.gain.value = HI.vol; s.connect(g).connect(snd.fire); s.start(0, HI.from + Math.random() * HI.len); snd.src = s;
+  }).catch(e => { snd.src = null; HI.ng = (HI.ng || 0) + 1; console.warn("火の音を読みこめませんでした", e); });
+}
+const WATER = (LIFE.water || []).map(w => ({ p: B(w), k: w[3] }));
+function drop(at, vol, hz, dur) {                         // 泡の音1つ：高さがくいっと上がる、短い音
+  const C = snd.C, o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(hz, at); o.frequency.exponentialRampToValueAtTime(hz * (1.25 + Math.random() * 0.6), at + dur);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g).connect(snd.water); o.start(at); o.stop(at + dur + 0.02);
+}
+function waterVol() { let v = 0; for (const w of WATER) v += w.k * Math.min(1, Math.pow(2.6 / camera.position.distanceTo(w.p), 1.4)); if (current === "garden") v = Math.max(v, 0.9); return 1.7 * Math.min(1, v) * ({ irori: 0.2, washitsu: 0.45, engawa: 0.6 }[current] ?? 1); }   // 部屋の中では、外から小さく
+function sndTick() {
+  if (!snd.on || !snd.C || snd.C.state !== "running") return; const C = snd.C, now = C.currentTime, near = current === "irori";
+  if (snd.near !== near) { snd.near = near; snd.fire.gain.cancelScheduledValues(now); snd.fire.gain.setTargetAtTime(near ? 1 : 0, now, near ? 0.5 : 0.25); }
+  if (WATER.length) { snd.water.gain.setTargetAtTime(waterVol(), now, 0.3); if (snd.nextDrop < now - 1) snd.nextDrop = now; while (snd.nextDrop < now + 0.25) {
+    const at = Math.max(now, snd.nextDrop), low = Math.random() < 0.22; drop(at, low ? 0.05 + Math.random() * 0.06 : 0.015 + Math.random() * 0.045, low ? 380 + Math.random() * 300 : 750 + Math.random() * 1300, low ? 0.07 + Math.random() * 0.05 : 0.025 + Math.random() * 0.04);
+    snd.nextDrop = at - Math.log(1 - Math.random()) * 0.045 * (1 + 0.5 * Math.sin(at * 1.7) + 0.3 * Math.sin(at * 4.3)); } }   // 流れに、よせてはかえすむら
+  if (near && !snd.src && !(HI.ng > 2)) fireLoad();
+  if (fu.on && now > snd.nextFurin) { fu.k = Math.max(fu.k, 0.35); furinRing(Math.min(0.5, Math.max(0.06, 0.9 / camera.position.distanceTo(fu.hit.position)))); snd.nextFurin = now + 12 + Math.random() * 14; }
+}
+{ const sb = document.createElement("button"); sb.type = "button"; sb.id = "ambBtn"; const draw = () => { sb.textContent = u(snd.on ? "sndOff" : "sndOn"); sb.setAttribute("aria-pressed", snd.on); };
+  sb.onclick = () => { try { snd.on ? sndStop() : sndStart(); } catch (e) { console.warn("音が出せませんでした", e); } draw(); }; draw(); $("o3Times").append(sb); window.SITE?.onLang?.(draw); }
+/* 床の間の天袋（12/29）：ふすまをタップすると、すーっと開く。もう一度で閉まる。開くのは左右どちらか1枚（本物の引きちがいと同じ） */
+function tenbuTap() {
+  if (!tenbu.a.parts.length || (current !== "washitsu" && camera.position.distanceTo(controls.target) > 6)) return false;
+  const h = ray.intersectObject(scene, true).find(q => q.object.isMesh && q.object.visible && !/^m_furin/.test(q.object.name)); if (!h) return false;
+  const all = [...tenbu.a.parts, ...tenbu.b.parts]; let k = tenbu.a.parts.includes(h.object) ? "a" : tenbu.b.parts.includes(h.object) ? "b" : null;
+  const bx = tenbuBox(); if (!k && !(bx && bx.containsPoint(h.point))) return false;                       // 開いた所（中の物）を押しても閉まる
+  const open = tenbu.a.to ? "a" : tenbu.b.to ? "b" : null;
+  if (open) { tenbu[open].to = 0; if (k && k !== open) tenbu[k].to = 1; } else if (k) tenbu[k].to = 1; else return false;
+  suru(); return true;
+}
+function tenbuBox() { if (!tenbu.box) { const b = tenbu.box = new THREE.Box3(); for (const o of [...tenbu.a.parts, ...tenbu.b.parts]) b.expandByObject(o); b.min.z -= 0.4; b.max.z += 0.01; } return tenbu.box; }
+function tenbuTick(dt) {
+  for (const [k, s] of [["a", 1], ["b", -1]]) { const T = tenbu[k]; if (Math.abs(T.to - T.x) < 0.0005 && T.x === T.to) continue;
+    if (T.home === undefined) { tenbuBox(); T.home = T.parts.map(o => o.position.x); }
+    T.p = Math.min(1, (T.p0 === T.to ? T.p : 0) + dt / 0.75); if (T.p0 !== T.to) { T.p0 = T.to; T.from = T.x; }
+    const e = T.p < 0.5 ? 2 * T.p * T.p : 1 - Math.pow(-2 * T.p + 2, 2) / 2; T.x = T.p >= 1 ? T.to : T.from + (T.to - T.from) * e;
+    T.parts.forEach((o, i) => o.position.x = T.home[i] + s * T.x * (tenbu.w - 0.035)); }
+}
+function suru() {                                         // ふすまのすべる音「すーっ」、止まるときの「ことっ」（まわりの音を入れているときだけ）
+  if (!snd.on || !snd.C) return; const C = snd.C, t = C.currentTime + 0.01, part = (f0, q, v, at, up, dur) => { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = snd.noise; f.type = "bandpass"; f.frequency.value = f0; f.Q.value = q; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(v, at + up); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); s.connect(f).connect(g).connect(snd.out); s.start(at, Math.random()); s.stop(at + dur + 0.02); };
+  part(1300, 0.7, 0.07, t, 0.3, 0.72); part(420, 3, 0.5, t + 0.72, 0.003, 0.07);
+}
+function shishiTap() {
+  if (!shiHit) return false; const h = ray.intersectObject(shiHit)[0]; if (!h) return false;
+  const w = ray.intersectObject(scene, true).find(q => q.object.isMesh && q.object !== shiHit); if (w && w.distance < h.distance - 0.3) return false;   // 手前に何かあるときは、そちらを優先
+  const u = (shi.t % 9) / 9; if (u < 0.79) shi.t = Math.floor(shi.t / 9) * 9 + 7.2; shi.tap = true; return true;
+}
+function kakon(vol) {                                     // 竹が石に当たる音：短い「カッ」と、筒にひびく「コーン」、庭のかすかなこだま
+  if (!snd.on) return; try {
+    const A = snd.C, now = A.currentTime + 0.01, v = vol ?? Math.min(1, Math.max(0.18, 3.2 / camera.position.distanceTo(shiPos))), out = A.createGain(); out.gain.value = v * 0.6; out.connect(snd.out);
+    const nb = A.createBuffer(1, A.sampleRate * 0.03, A.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 3);
+    for (const [at, g] of [[0, 1], [0.115, 0.28], [0.23, 0.13], [0.41, 0.06]]) {
+      const n = A.createBufferSource(), f = A.createBiquadFilter(), ng = A.createGain(); n.buffer = nb; f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 1.1; ng.gain.value = 0.5 * g; n.connect(f).connect(ng).connect(out); n.start(now + at);
+      for (const [hz, a, d] of [[415, 0.42, 0.3], [842, 0.3, 0.16], [1530, 0.13, 0.07]]) { const o = A.createOscillator(), q = A.createGain(); o.frequency.setValueAtTime(hz * 1.09, now + at); o.frequency.exponentialRampToValueAtTime(hz, now + at + 0.025); q.gain.setValueAtTime(0, now + at); q.gain.linearRampToValueAtTime(a * g, now + at + 0.002); q.gain.exponentialRampToValueAtTime(0.0001, now + at + d); o.connect(q).connect(out); o.start(now + at); o.stop(now + at + d + 0.03); }
+    }
+  } catch (e) { console.warn("音が出せませんでした", e); }
+}
+function furinTap() {
+  if (!fu.on || !ray.intersectObject(fu.hit).length) return false;
+  const h = ray.intersectObject(fu.hit)[0], w = ray.intersectObject(scene, true).find(q => q.object.isMesh && /^m_(shoji|wall|wood)/.test(q.object.name)); if (w && w.distance < h.distance - 0.05) return false;   // かべや障子の向こうなら鳴らさない
+  fu.k = 1; furinRing(); return true;
+}
+function furinRing(amp = 1) {                                    // ガラスの「ちりん」：高い音をいくつか重ねて、すっと消える（音のファイルは使わない）
+  if (!snd.on) return; try {
+    const furinAC = snd.C, now = furinAC.currentTime + 0.02;
+    for (const [at, vol] of [[0, 1], [0.24, 0.45], [0.62, 0.25]]) for (const [f, a, d] of [[2350, 0.09, 1.5], [2362, 0.05, 1.3], [5480, 0.035, 0.6], [8900, 0.015, 0.25]]) {
+      const o = furinAC.createOscillator(), g = furinAC.createGain(); o.frequency.value = f * (1 + at * 0.01); g.gain.setValueAtTime(0, now + at); g.gain.linearRampToValueAtTime(a * vol * amp, now + at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, now + at + d); o.connect(g).connect(snd.out); o.start(now + at); o.stop(now + at + d + 0.05); }
+  } catch (e) { console.warn("音が出せませんでした", e); }
+}
+/* 水にうく落ち葉：滝の近くは、しぶきが当たるたびに、ぴくっと上下してかたむく（ばねの動き）。遠い葉は、ゆっくりゆれるだけ */
+const floats = [];
+function floatSetup(o) {
+  o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.geometry.translate(-c.x, -c.y, -c.z); o.position.add(c);
+  const f = LIFE.fall && B(LIFE.fall), d = f ? Math.hypot(o.position.x - f.x, o.position.z - f.z) : 9;
+  floats.push({ o, y0: o.position.y, near: Math.min(1, Math.max(0, 1.25 - d / 0.6)), ph: floats.length * 1.7, y: 0, vy: 0, a: 0, va: 0, b: 0, vb: 0, next: 0 });
+}
+function floatTick(dt, t) {
+  for (const L of floats) {
+    if (L.near && (L.next -= dt) < 0) { const k = L.near * (0.6 + Math.random() * 0.8); L.next = 0.12 + Math.random() * 0.4; L.vy += k * 0.26 * (Math.random() < 0.7 ? 1 : -1); L.va += k * (Math.random() - 0.5) * 9; L.vb += k * (Math.random() - 0.5) * 9; }
+    for (const [p, v] of [["y", "vy"], ["a", "va"], ["b", "vb"]]) { L[v] += (-420 * L[p] - 7 * L[v]) * dt; L[p] += L[v] * dt; }
+    L.o.position.y = L.y0 + Math.max(-0.006, L.y + 0.004 * L.near + 0.002 * Math.sin(t * 1.4 + L.ph));
+    L.o.rotation.set(L.a + 0.03 * Math.sin(t * 1.1 + L.ph), 0.16 * Math.sin(t * 0.35 + L.ph), L.b + 0.03 * Math.sin(t * 0.9 + L.ph * 2));
+  }
+}
+function fallTick(dt, t) {
+  for (const [x, v] of fall.tex) x.offset.y = (x.offset.y - dt * v) % 1;   // 引くと、上から下へ流れる
+  fall.foam.forEach((m, k) => m.scale.setScalar(0.85 + 0.3 * Math.sin(t * 3.1 + k * 1.9)));
+  if (!fall.drops) return;
+  fall.drops.material.opacity = isNight ? 0.4 : 0.8;
+  const P = fall.drops.geometry.attributes.position;
+  fall.d.forEach((d, i) => { if (d.vy == null || d.a > 1) { const s = (Math.random() - 0.5) * 0.3, f = 0.06 + Math.random() * 0.16; d.a = d.vy == null ? Math.random() : 0; d.vy = 0.5 + Math.random() * 0.55; d.o = B([0.866 * s, 0.5 * s, 0]); d.v = B([0.5 * f + (Math.random() - 0.5) * 0.14, -0.866 * f, 0]); }
+    d.a += dt * 2.6; const y = Math.max(0, d.vy * d.a * 0.38 - 4.9 * Math.pow(d.a * 0.38, 2)); P.setXYZ(i, fall.p.x + d.o.x + d.v.x * d.a, fall.p.y + y, fall.p.z + d.o.z + d.v.z * d.a); });
+  P.needsUpdate = true;
+}
+/* 水の輪：info.json の life.ripple：[[x, y, z, 大きさ], …] */
+const ripples = (LIFE.ripple || []).flatMap(([x, y, z, r]) => [0, 0.34, 0.67].map(ph => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), new THREE.MeshBasicMaterial({ color: 0xe6f3f2, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(B([x, y, z])); m.raycast = () => {}; scene.add(m); return { m, r, ph, T: 3.4 }; }));
 const LEAF_COLORS = [0xc2452d, 0xe0773a, 0xd99a3a, 0xb8382a];
 const leafGeo = (() => { const sh = new THREE.Shape(); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2, r = k % 2 ? 0.018 : 0.045; k ? sh.lineTo(Math.sin(a) * r, Math.cos(a) * r) : sh.moveTo(0, r); } return new THREE.ShapeGeometry(sh); })();
 const bob = (t, ph) => 0.006 * Math.sin(t * 1.3 + ph) - 0.045 * Math.pow(Math.max(0, Math.sin(t * 0.23 + ph)), 6);   // 12/21 鯉の浮き沈み：いつもは小さくゆらゆら、たまに（30秒に1回くらい）すうっと沈んで、また浮いてくる
 function lifeTick(dt) {
   if (info.life === false) return;
-  life.t += dt; const t = life.t; fireTick(t);
+  life.t += dt; const t = life.t; fireTick(t); lampTick(t);
+  if (life.shishi) {                                      // ししおどし：8秒かけて水がたまる → かたむいて流す → もどって「こーん」
+    const u0 = (shi.t % 9) / 9; shi.t += dt; const u = (shi.t % 9) / 9; let a;
+    if (u0 < 0.96 && u >= 0.96) { kakon(shi.tap ? 1 : null); shi.tap = false; }   // 竹のおしりが石に当たった時に「カコン」
+    if (u < 0.8) a = -0.32 + 0.1 * Math.max(0, (u - 0.55) / 0.25); else if (u < 0.86) a = -0.22 + 0.72 * Math.pow((u - 0.8) / 0.06, 2); else if (u < 0.93) a = 0.5; else if (u < 0.96) a = 0.5 - 0.82 * (u - 0.93) / 0.03; else a = -0.32 + 0.05 * Math.abs(Math.sin((u - 0.96) / 0.04 * 6.28)) * (1 - (u - 0.96) / 0.04);
+    life.shishi.forEach(o => o.rotation.z = a); if (life.shishiW) life.shishiW.scale.y = u > 0.835 && u < 0.945 ? 0.6 : 0.2;   // 筒がかたむいている間は、水が下の石まで落ちる
+    if (life.shishiW) life.shishiW.castShadow = false;
+  }
+  fallTick(dt, t); floatTick(dt, t); furinTick(dt, t); tenbuTick(dt); sndTick();
+  for (const w of ripples) { const u = (t / w.T + w.ph) % 1; w.m.scale.setScalar(0.05 + w.r * u); w.m.material.opacity = 0.4 * (1 - u) * Math.min(1, u * 8) * (isNight ? 0.5 : 1); }
   if (life.koi) for (const K of life.koi) {             // 1周 30秒くらい。少しだけ池の中を寄ったり離れたりして、体をくねらせる
     K.ph -= dt * 0.22; const r = K.r * (1 + 0.12 * Math.sin(t * 0.5 + K.r * 9)), x = Math.cos(K.ph) * r, z = Math.sin(K.ph) * r;
     K.m.position.set(K.pc.x + x, K.y + (K.grain.visible ? 0 : bob(t, K.r * 37)), K.pc.z + z);
@@ -437,6 +664,7 @@ function tick() {
   if (camera.position.y < 0.12) camera.position.y = 0.12; renderer.render(scene, camera); requestAnimationFrame(tick);
 }
 goRoom("all", true); applyTime(); tick();
+window.KIT = { scene, camera, controls, renderer, goRoom, info, FURN };
 </script>
 </body>
 </html>
