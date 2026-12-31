@@ -62,10 +62,12 @@
     var isBirthday = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 15; };
     var isLiveAnniv = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 18; };
     var isYearEnd = function(d){ return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 29; };
+    var isNewYearOff = function(d){ return d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() === 1; };
     var next = null;
     for (var add = 0; add < 8; add++) {
       var d = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate() + add, 23, 30);
       if (liveDays.indexOf(d.getDay()) === -1) continue;
+      if (isNewYearOff(d)) continue;
       if (isBirthday(d)) d.setHours(22, 0);
       var end = new Date(d.getTime() + 2*60*60000);
       if (jst < end) { next = d; break; }
@@ -78,6 +80,7 @@
     }
     if (isLiveAnniv(next) && labelEl) labelEl.textContent = '次のTikTokライブ・配信はじめて7ヶ月記念🎉';
     if (isYearEnd(next) && labelEl) labelEl.textContent = '次のTikTokライブ・今年最後の配信🎉';
+    if (((jst.getFullYear() === 2026 && jst.getMonth() === 11 && jst.getDate() === 31) || isNewYearOff(jst)) && labelEl) labelEl.textContent = '次のTikTokライブ・元日はお休みです🎍';
     var startOf = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
     var diff = Math.round((startOf(next) - startOf(jst)) / 86400000);
     badgeEl.textContent = diff <= 0 ? '今日です！' : diff === 1 ? '明日です！' : 'あと' + diff + '日';
