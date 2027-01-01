@@ -107,10 +107,10 @@ const stage = $("o3Stage"), loading = $("o3Loading");
 /* ---------- ことば（日本語 / English）。サイトの言語ボタン（site.js）に合わせて切りかわる ---------- */
 const UI = {
   ja: { loading: "おうちを読みこんでいます…", fail: "おうちが読みこめませんでした。ページを読み直してみてください。", day: "☀️ 昼", night: "🌙 夜",
-        full: "⛶ 全画面", close: "✕ 閉じる", frontOff: "{n}を外す", frontOn: "{n}をもどす", others: "🏡 ほかの子のおうちを見に行く", sndOn: "🔈 まわりの音", sndOff: "🔊 音を止める", hint: "ドラッグで回転、ピンチやホイールで拡大。右ドラッグ（2本指）で横に動かせます。", pet: "{n}をタップすると、よろこびます。",
+        full: "⛶ 全画面", close: "✕ 閉じる", frontOff: "{n}を外す", frontOn: "{n}をもどす", others: "🏡 ほかの子のおうちを見に行く", sndOn: "🔈 まわりの音", sndOff: "🔊 音を止める", walkOn: "🐾 お庭を散歩する", walkOff: "🏠 おうちに戻る", walkWait: "🐾 おさんぽのしたく中…", walkFail: "🐾 読みこめませんでした。もう一度", walkRoom: "お庭のおさんぽ", hint: "ドラッグで回転、ピンチやホイールで拡大。右ドラッグ（2本指）で横に動かせます。", pet: "{n}をタップすると、よろこびます。",
         credit: "このおうちは、肉球ヴィレッジ（夢箱クラフト）の「おうちづくりキット」で作りました。", village: "肉球ヴィレッジ", title: "{name}｜つくしとちょこのおうち" },
   en: { loading: "Loading the house…", fail: "The house could not be loaded. Please reload the page.", day: "☀️ Day", night: "🌙 Night",
-        full: "⛶ Full screen", close: "✕ Close", frontOff: "Remove the {n}", frontOn: "Put the {n} back", others: "🏡 Visit other pets' homes", sndOn: "🔈 Sounds", sndOff: "🔊 Stop sounds", hint: "Drag to turn, pinch or scroll to zoom, right-drag (two fingers) to move.", pet: "Tap {n} to make them happy.",
+        full: "⛶ Full screen", close: "✕ Close", frontOff: "Remove the {n}", frontOn: "Put the {n} back", others: "🏡 Visit other pets' homes", sndOn: "🔈 Sounds", sndOff: "🔊 Stop sounds", walkOn: "🐾 Walk in the garden", walkOff: "🏠 Back home", walkWait: "🐾 Getting ready…", walkFail: "🐾 Could not load. Try again", walkRoom: "Garden walk", hint: "Drag to turn, pinch or scroll to zoom, right-drag (two fingers) to move.", pet: "Tap {n} to make them happy.",
         credit: "This house was made with the house-making kit of Nikukyu Village (Yumebako Craft).", village: "Nikukyu Village", title: "{name} | Tsukushi & Choco's Home" }
 };
 const VILLAGE = "https://yumebako-craft.jamnoniwa.com/";
@@ -118,7 +118,7 @@ const lang = () => (window.SITE && UI[SITE.lang]) ? SITE.lang : "ja";
 const u = (k, n) => UI[lang()][k].replace("{n}", n ?? "").replace("{name}", n ?? "");
 
 let info;
-try { info = await (await fetch(DIR + "info.json", { cache: "no-cache" })).json(); }
+try { info = await (await fetch(DIR + "info.json?v=0101", { cache: "no-cache" })).json(); }
 catch (e) { $("o3LoadText").textContent = u("fail"); $("o3LoadText").dataset.err = 1; throw e; }
 const EN = info.en || {};
 const tx = key => (lang() === "en" && EN[key]) || info[key] || "";      // info.json の文。英語は info.en にあれば使う
@@ -264,11 +264,12 @@ renderer.domElement.addEventListener("pointerup", e => {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
+  if (catTap(e.clientX - r.left, e.clientY - r.top)) return;     // おさんぽ中の2匹
   if (tenbuTap()) return;                                        // 床の間の上の棚（天袋）をタップ → ふすまが開く
   if (shishiTap()) return;                                       // ししおどしをタップ → かたむいて「カコン」
   if (furinTap()) return;                                        // 風鈴をタップ → ちりん
   roomZoom();   // 12/20 部屋をクリック → その部屋へ寄る（ボタンを押したときと同じ）
-  const pet = FURN.find(it => it.obj && isPet(it) && ray.intersectObject(it.obj, true).length);
+  const pet = !walk.on && FURN.find(it => it.obj && isPet(it) && ray.intersectObject(it.obj, true).length);
   if (pet) petJoy(pet, e.clientX - r.left, e.clientY - r.top);
 });
 // クリックした所から、いちばん近い部屋（rooms の t）を選んで寄る。見えていない物（外した障子など）は通りぬける
@@ -293,6 +294,9 @@ function petZzz(sx, sy) {
 function petJoy(it, sx, sy) {
   if (PET_SLEEP.includes(it.file)) return petZzz(sx, sy);
   if (!PET_NO_HOP.includes(it.file)) it.joy = 0;
+  petHearts(sx, sy);
+}
+function petHearts(sx, sy) {
   for (let k = 0; k < 4; k++) setTimeout(() => {
     const h = document.createElement("span"); h.className = "o3-heart"; h.textContent = "💗";
     h.style.left = (sx + (Math.random() - 0.5) * 70) + "px"; h.style.top = (sy - 20 - Math.random() * 20) + "px";
@@ -343,6 +347,222 @@ function texts() {
   if (FRONT_RE) frontBtn.textContent = u(frontOff ? "frontOn" : "frontOff", frontLabel());
 }
 texts(); window.SITE?.onLang?.(texts);
+
+/* ---------- お庭のおさんぽ（1/1） ----------
+   ふだんは、いつもの置物の2匹。「お庭を散歩する」を押すと、骨入りの2匹に入れかわって、それぞれ別の道でお庭を歩き、出会ったときに鼻チュウをする。「おうちに戻る」を押すまで、ずっとくり返す。カメラは2匹を追いかけない（押したときに一度だけ、view＝お庭が見える所へ動く）。3Dは押したときにだけ読みこむ
+   info.json の walk：{ sec のめやす, slopes: 橋などの高さ, floors: 床の高さ, cats: [{ name, file, s, hide: 置物のid, at, face, plan: [すること, …] }] }
+   plan：{ go: [[x, y], …], face } 歩く（run: 1 で軽く走る） ／ { hop: [x, y] } ぴょんと飛ぶ ／ { nose: [x, y], face } 鼻の先がそこに来るように立つ ／ { do: 動き, sec } その場で ／ { sync: 名前 } 2匹がそろうまで待つ（鼻チュウのときだけ） ／ { mark: "？" } 頭の上に出す文字 ／ { flag: 名前 }・{ wait: 名前 } 相手の合図を待つ ／ { loop: 1 } 2周目からは、ここから
+   どの項目にも lap: 1（1周目だけ）・lap: 2（2周目から）を付けられる ／ { nap: 秒 } 丸まって寝る置物の姿に入れかわる ／ { hop, into: 1 } 草むらに飛びこむ → { hide: 秒 } 中でごそごそ → { hop, out: 1 } 出てくる ／ { heart: 1 } 2匹の間にハート
+   go に free: 1 で、相手がそばにいても待たずに歩く。go・do に付けられる：cho: 1（蝶々が少し先をにげる）・cho: 2（蝶々が高くにげる）・jare: 1（ねこじゃらしが1本ゆれる） */
+const WALK = info.walk, CAT_SPEED = 0.245, CAT_TEMPO = WALK?.tempo || 1.8, RUN_SPEED = 0.898, RUN_TEMPO = 1.12, ONCE = { happy: 1, stand: 1, stretch: 1, kiss: 1, kiss2: 1, what: 1, scratch: 1, crouch: 1, shake: 1, play: 1 };
+const NOSE = { kiss: [0.0359, 0.5229], kiss2: [0.0359, 0.5135] };                            // 鼻チュウのときの、鼻の先（大きさ1のとき。横・前）
+const walk = { on: false, busy: false, cats: null, flags: {} };
+const rad = d => d * Math.PI / 180, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const loadGlb = f => new Promise((ok, ng) => loader.load(ROOT + f, ok, undefined, ng));
+const HG = WALK && (g => ({ ...g, w: g.rows[0].length, h: g.rows.length, v: g.rows.map(r => [...r].map((c, i) => { const v = parseInt(c, 36); return v > (g.x0 + i * g.step > 2.9 ? 30 : 13) ? 0 : v / 100; })) }))(WALK.ground);   // お庭の地面の高さ（5cmごと。石・コケ・玉じゃり）
+function floorAt(x, z) {
+  const y = -z; let h = 0; const u = (x - HG.x0) / HG.step, v = (y - HG.y0) / HG.step, i = Math.floor(u), j = Math.floor(v);
+  if (y < -2.24 && i >= 0 && j >= 0 && i < HG.w - 1 && j < HG.h - 1) { const a = u - i, b = v - j; h = (HG.v[j][i] * (1 - a) + HG.v[j][i + 1] * a) * (1 - b) + (HG.v[j + 1][i] * (1 - a) + HG.v[j + 1][i + 1] * a) * b; }
+  for (const f of WALK.floors) if (x >= f[0] && x <= f[2] && y >= f[1] && y <= f[3]) h = f[4];
+  for (const s of WALK.slopes) if (x >= s.x[0] && x <= s.x[1] && y <= s.p[0][0] && y >= s.p.at(-1)[0]) for (let i = 1; i < s.p.length; i++) { const [a, ha] = s.p[i - 1], [b, hb] = s.p[i]; if (y <= a && y >= b) { h = ha + (hb - ha) * (y - a) / (b - a); break; } }
+  return h;
+}
+/* 飛びこむ草むら：細い葉をたくさん植える。ごそごそすると、ゆれて、葉っぱがとぶ */
+const kusa = { g: new THREE.Group(), shake: 0, t: 0, bits: [] };
+if (WALK?.kusa) {
+  const [kx, ky, kr, kh] = WALK.kusa, N = 260, geo = new THREE.BufferGeometry(), cols = [0x4f7a34, 0x5f8c3c, 0x76a047, 0x3f6a2e]; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  geo.setAttribute("position", new THREE.Float32BufferAttribute([-0.012, 0, 0, 0.012, 0, 0, -0.01, 0.4, 0.05, 0.01, 0.4, 0.05, -0.006, 0.75, 0.17, 0.006, 0.75, 0.17, 0, 1, 0.34], 3)); geo.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]); geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), im = new THREE.InstancedMesh(geo, mat, N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = kr * Math.sqrt(rnd()), h = kh * (0.6 + 0.5 * rnd()) * (1 - 0.35 * (r / kr) ** 2); e.set(0.25 * r / kr, Math.PI / 2 - a + (rnd() - 0.5) * 1.6, 0, "YXZ"); q.setFromEuler(e); m.compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), q, new THREE.Vector3(1.3, h, h)); im.setMatrixAt(i, m); im.setColorAt(i, c.setHex(cols[Math.floor(rnd() * 4)])); }
+  im.castShadow = im.receiveShadow = !MOBILE; im.name = "kusa"; kusa.g.add(im); kusa.g.position.set(kx, 0, -ky); scene.add(kusa.g);
+  const bg = new THREE.PlaneGeometry(0.014, 0.05); for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: cols[i % 4], side: THREE.DoubleSide, roughness: 0.9 })); b.visible = false; scene.add(b); kusa.bits.push({ m: b, v: new THREE.Vector3(), l: 0 }); }
+}
+function kusaBits(p, n, up) { for (const b of kusa.bits) { if (b.l > 0 || n-- <= 0) continue; b.l = 1.1 + Math.random() * 0.5; b.m.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * 0.24, Math.random() * 0.1, (Math.random() - 0.5) * 0.24)); const a = Math.random() * 6.283, s = 0.25 + Math.random() * 0.35; b.v.set(Math.cos(a) * s, up * (0.7 + Math.random() * 0.6), Math.sin(a) * s); b.m.visible = true; } }
+/* ねこじゃらし：じゃれている間、目の前の1本だけが、先のほうほど大きくゆれる（walk.jare：[x, y, 半径]） */
+const jare = { t: 0, k: 0, ph: 0, ms: null };
+function jareTick(dt) {
+  if (!jare.ms) {                                        // おうちの3Dが読み終わってから、動かす茎を探す
+    if (!walk.on) return;
+    jare.ms = []; const [jx, jy, jr] = WALK.jare, v = new THREE.Vector3();
+    scene.traverse(o => {
+      if (!o.isMesh || !/^m_(nekojarashi|grass_stem)$/.test(o.name)) return; o.updateMatrixWorld(true); const P = o.geometry.attributes.position, f = [], ix = [], w = [], inv = o.matrixWorld.clone().invert();
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); f.push(v.x, v.y, v.z); v.applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - jx, v.z + jy) < jr) { ix.push(i); w.push(v.clone()); } }
+      const pos = new THREE.Float32BufferAttribute(f, 3); o.geometry = o.geometry.clone(); o.geometry.setAttribute("position", pos); jare.ms.push({ pos, ix, w, inv });
+    });
+  }
+  jare.t = Math.max(0, jare.t - dt); jare.k += ((jare.t > 0.5 ? 1 : 0) - jare.k) * Math.min(1, dt * 3); jare.ph += dt; if (jare.k < 0.002 && !jare.on) return; jare.on = jare.k >= 0.002;
+  const a = jare.on ? jare.k * (0.1 * Math.sin(jare.ph * 7.2) - 0.03 + 0.035 * Math.sin(jare.ph * 17)) : 0, b = jare.on ? jare.k * 0.07 * Math.sin(jare.ph * 5.3 + 1) : 0, v = new THREE.Vector3();
+  for (const m of jare.ms) { m.ix.forEach((i, n) => { const w = m.w[n], h = (Math.max(0, w.y) / 0.5) ** 2; v.set(w.x + a * h, w.y - (a * a + b * b) * h, w.z + b * h).applyMatrix4(m.inv); m.pos.setXYZ(i, v.x, v.y, v.z); }); m.pos.needsUpdate = true; }
+}
+/* 蝶々：いつも自分の場所（walk.cho：[x, y, 高さ]）のまわりを、気ままに飛んでいる。猫が走ってくる（cho: 1）と、通り道の先へにげる。cho: 2 で高くまい上がり、あとでゆっくりもどる。急に向きや速さが変わらないように、少しずつ加速する */
+const cho = { g: new THREE.Group(), w: [], t: 0, p: null, a: 0, lead: null };
+if (WALK?.cho) {
+  const sh = new THREE.Shape(); sh.moveTo(0, -0.012); sh.bezierCurveTo(0.02, -0.075, 0.075, -0.06, 0.055, -0.006); sh.bezierCurveTo(0.1, 0.012, 0.095, 0.085, 0.05, 0.075); sh.bezierCurveTo(0.025, 0.07, 0.008, 0.04, 0, 0.014);
+  const geo = new THREE.ShapeGeometry(sh, 8); geo.rotateX(-Math.PI / 2); const mt = new THREE.MeshStandardMaterial({ color: 0xffd65a, emissive: 0xffb62e, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.8 });
+  const dg = new THREE.CircleGeometry(0.011, 10); dg.rotateX(-Math.PI / 2); const dm = new THREE.MeshStandardMaterial({ color: 0x6b4423, side: THREE.DoubleSide, roughness: 0.9 });
+  for (const k of [1, -1]) { const w = new THREE.Group(), f = new THREE.Mesh(geo, mt); f.castShadow = !MOBILE; w.add(f); for (const y of [0.0015, -0.0015]) { const d = new THREE.Mesh(dg, dm); d.position.set(0.058, y, -0.045); w.add(d); } w.scale.x = k; cho.g.add(w); cho.w.push(w); }
+  const bd = new THREE.Mesh(new THREE.CapsuleGeometry(0.005, 0.05, 3, 6), dm); bd.rotation.x = Math.PI / 2; cho.g.add(bd); cho.g.visible = false; cho.g.traverse(o => { o.raycast = () => {}; }); scene.add(cho.g);
+}
+function choTick(dt) {
+  if (!WALK.cho) return; cho.g.visible = walk.on; if (!walk.on) { cho.p = null; return; }
+  cho.t += dt; const t = cho.t, K = cho.lead, [hx, hy, hz] = WALK.cho; let max = 0.3, acc = 1.6;
+  if (!cho.p) { cho.p = new THREE.Vector3(hx, hz, -hy); cho.v = new THREE.Vector3(); cho.to = cho.p.clone(); cho.nt = 0; }
+  if (K && K.cho === 1) {                                 // 猫の行き先を、少し先まわりしてにげる
+    let L = 0.62; const a = K.o.position.clone(), q = K.path || []; let done = false;
+    for (const g of q) { const d = Math.hypot(g.x - a.x, g.z - a.z); if (d >= L) { a.x += (g.x - a.x) * L / d; a.z += (g.z - a.z) * L / d; done = true; break; } L -= d; a.x = g.x; a.z = g.z; }
+    if (!done) { const r = K.o.rotation.y; a.x += Math.sin(r) * L; a.z += Math.cos(r) * L; }
+    cho.to.set(a.x, floorAt(a.x, a.z) + 0.44 + 0.07 * Math.sin(t * 2.7), a.z); max = 1.0; acc = 3.6;
+  } else if (K && K.cho === 2) { const r = K.o.rotation.y; cho.to.set(K.o.position.x + Math.sin(r) * 0.45, 1.25, K.o.position.z + Math.cos(r) * 0.45); max = 0.34; acc = 2; }
+  else if ((cho.nt -= dt) < 0 || cho.p.distanceTo(cho.to) < 0.06) { cho.nt = 1.4 + Math.random() * 2; const r = Math.random() * 6.283, m = Math.sqrt(Math.random()); cho.to.set(hx + Math.cos(r) * m * 0.34, hz + (Math.random() - 0.4) * 0.26, -hy + Math.sin(r) * m * 0.2); }
+  const w = cho.to.clone().sub(cho.p), d = w.length(); w.multiplyScalar(Math.min(max, d * 2.4) / Math.max(d, 1e-4)); cho.v.lerp(w, 1 - Math.exp(-dt * acc)); cho.p.addScaledVector(cho.v, dt);
+  if (Math.hypot(cho.v.x, cho.v.z) > 0.04) cho.a += turn(cho.a, Math.atan2(-cho.v.x, -cho.v.z)) * Math.min(1, dt * 4);
+  const f = Math.sin(t * 17) * 0.75 + 0.3; cho.g.position.set(cho.p.x + 0.022 * Math.sin(t * 5.1) + 0.012 * Math.sin(t * 8.3), cho.p.y + 0.03 * Math.sin(t * 4.3) + 0.012 * Math.sin(t * 17 + 2), cho.p.z + 0.022 * Math.sin(t * 4.4 + 1)); cho.g.rotation.set(0.35, cho.a, 0.12 * Math.sin(t * 3.7), "YXZ"); cho.w[0].rotation.z = f; cho.w[1].rotation.z = -f;
+}
+function kusaTick(dt) {
+  if (!WALK) return;
+  jareTick(dt); choTick(dt);
+  kusa.t += dt; kusa.shake = Math.max(0, kusa.shake - dt); const k = Math.min(1, kusa.shake * 2.5); kusa.g.rotation.set(0.012 * Math.sin(kusa.t * 1.1) + 0.13 * k * Math.sin(kusa.t * 23), 0, 0.012 * Math.sin(kusa.t * 0.9 + 1) + 0.13 * k * Math.sin(kusa.t * 19 + 1)); kusa.g.scale.set(1 + 0.08 * k * Math.sin(kusa.t * 17), 1 - 0.07 * k, 1 + 0.08 * k * Math.sin(kusa.t * 21));
+  for (const b of kusa.bits) { if (b.l <= 0) continue; b.l -= dt; b.v.y -= 2.6 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += dt * 7; b.m.rotation.y += dt * 5; if (b.m.position.y < 0.02) { b.m.position.y = 0.02; b.v.set(0, 0, 0); } if (b.l <= 0) b.m.visible = false; }
+}
+async function walkLoad() {
+  if (walk.cats) return;
+  const gs = await Promise.all(WALK.cats.map(c => loadGlb(c.file)));
+  walk.cats = WALK.cats.map((c, j) => {
+    const o = gs[j].scene, K = { c, o, act: {}, sh: 0, bt: 1 + Math.random() * 3 }; o.scale.setScalar(c.s); o.rotation.order = "YXZ"; o.visible = false;
+    o.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; m.castShadow = m.receiveShadow = !MOBILE; if (m.morphTargetDictionary && "close" in m.morphTargetDictionary) { K.lid = m; m.castShadow = m.visible = false; } });
+    K.mx = new THREE.AnimationMixer(o); for (const a of gs[j].animations) K.act[a.name] = K.mx.clipAction(a);
+    K.mx.addEventListener("finished", () => { if (K.pet) { K.pet = false; catPlay(K, K.back); } else if (K.once) catNext(K); });
+    K.hit = new THREE.Mesh(new THREE.SphereGeometry(0.24), new THREE.MeshBasicMaterial()); scene.add(o); return K;
+  });
+  applyTime();
+}
+const walkBtn = document.createElement("button"), veil = document.createElement("div");
+let walkMsg = "walkOn";
+function walkTexts() { if (!WALK) return; walkBtn.textContent = u(walkMsg); if (walk.on && current === "walk") $("o3Room").textContent = u("walkRoom"); }
+const walkSay = k => { walkMsg = k; walkTexts(); };
+if (WALK) {
+  walkBtn.type = "button"; walkBtn.id = "o3Walk"; walkBtn.onclick = () => walk.on ? walkEnd() : walkStart(); $("o3Times").appendChild(walkBtn);
+  veil.style.cssText = "position:absolute;inset:0;background:#fffaf0;opacity:0;pointer-events:none;transition:opacity .4s;z-index:3;border-radius:inherit"; stage.appendChild(veil);
+}
+const fade = async f => { veil.style.opacity = 1; await new Promise(r => setTimeout(r, 420)); f(); veil.style.opacity = 0; };
+const still = c => FURN.find(x => x.id === c.hide)?.obj;
+const statics = v => WALK.cats.forEach(c => { const o = still(c); if (!o) return; o.userData.home ??= [o.position.clone(), o.rotation.clone(), o.scale.clone()]; o.position.copy(o.userData.home[0]); o.rotation.copy(o.userData.home[1]); o.scale.copy(o.userData.home[2]); o.visible = v; });
+async function walkStart() {
+  if (walk.on || walk.busy) return; walk.busy = true; walkSay("walkWait");
+  try { await walkLoad(); } catch (e) { console.warn("おさんぽの2匹が読めません", e); walkSay("walkFail"); walk.busy = false; return; }
+  await fade(walkBegin); walk.busy = false;
+}
+function walkBegin() {
+  statics(false); walk.on = true; walk.flags = {}; cho.lead = null; walkSay("walkOff"); walkBtn.setAttribute("aria-pressed", "true");
+  const v = WALK.view, l1 = B(v.t), p1 = l1.clone().addScaledVector(B(v.dir).normalize(), v.d * (1 + Math.max(0, 1.2 - camera.aspect) * 0.75));
+  Object.assign(fly, { t: 0, p0: camera.position.clone(), l0: controls.target.clone(), p1, l1 }); current = "walk"; controls.minDistance = 1.2; controls.maxDistance = 26; walkTexts(); document.querySelectorAll("#o3Rooms button").forEach(b => b.setAttribute("aria-pressed", "false"));
+  for (const K of walk.cats) { K.i = -1; K.lap = 1; K.nap = K.hid = false; K.fade = 0; K.bitT = null; K.o.scale.setScalar(K.c.s); K.hold = K.mark = K.heart = null; K.at = null; K.pet = false; K.wait = 0; K.k = ""; K.cur = null; K.mx.stopAllAction(); K.y = null; K.pt = 0; K.o.visible = true; K.o.position.set(K.c.at[0], floorAt(K.c.at[0], -K.c.at[1]), -K.c.at[1]); K.o.rotation.set(0, rad(K.c.face), 0); }
+  walk.cats.forEach(catNext);
+}
+async function walkEnd() {
+  if (!walk.on || walk.busy) return; walk.busy = true;
+  await fade(() => { walk.on = false; walk.cats.forEach(K => { K.o.visible = false; }); statics(true); walkSay("walkOn"); walkBtn.setAttribute("aria-pressed", "false"); if (current === "walk") goRoom("all", true); }); walk.busy = false;
+}
+function catPlay(K, name, once) {
+  const a = K.act[name]; if (!a || (K.cur === a && !once)) return;
+  a.reset(); if (!once) a.time = Math.random() * a.getClip().duration; a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = true; a.timeScale = name === "walk" ? CAT_TEMPO : name === "run" ? RUN_TEMPO : 1; a.play();
+  if (K.cur && K.cur !== a) a.crossFadeFrom(K.cur, /^kiss/.test(name) ? 0.5 : 0.3, false); K.cur = a; K.k = name;
+}
+function catNext(K) {
+  K.path = K.hop = K.fix = K.at = K.hold = K.hide = null; K.nap = false; K.once = false; K.left = Infinity;
+  for (;;) {
+    const p = K.c.plan[++K.i]; if (!p) { K.lap++; K.i = K.c.plan.findIndex(q => q.loop); continue; }        // 終わりまで来たら、また歩き出す
+    if (p.loop || (p.lap === 1 && K.lap > 1) || (p.lap === 2 && K.lap < 2)) continue;
+    if (p.flag) { walk.flags[p.flag] = true; continue; }
+    if (p.wait) { K.hold = p.wait; return; }
+    
+    K.want = p.face; K.aim = p.aim; if (p.cho) { cho.lead = K; K.cho = p.cho; } else if (cho.lead === K) cho.lead = null; if (p.heart) K.heart = 2.1; if (p.mark) K.mark = { s: p.mark, t: 1.1 };
+    if (p.sync) { K.at = p.sync; if (K.k !== "sleep") catPlay(K, "idle"); if (walk.cats.every(k => k.at === p.sync)) walk.cats.forEach(catNext); }
+    else if (p.go) { K.path = p.go.map(q => B([q[0], q[1], 0])); K.gait = p.run ? "run" : "walk"; K.free = p.free; catPlay(K, K.gait); }
+    else if (p.nap) { const n = still(K.c); catPlay(K, "sleep"); K.left = p.nap; if (n) { K.nap = true; n.position.copy(K.o.position); n.rotation.y = K.o.rotation.y + rad(p.turn || 0); } }
+    else if (p.hide) { K.hide = p.hide; }
+    else if (p.hop) { K.hop = { to: B([p.hop[0], p.hop[1], 0]), t: -0.25, into: p.into, out: p.out }; catPlay(K, "walk"); }
+    else if (p.nose) { const f = rad(p.face), s = K.o.scale.x, n = B([p.nose[0], p.nose[1], 0]), N = NOSE[p.pose]; n.x -= (Math.cos(f) * N[0] + Math.sin(f) * N[1]) * s; n.z -= (-Math.sin(f) * N[0] + Math.cos(f) * N[1]) * s; K.path = [n]; K.fix = n; K.gait = "walk"; catPlay(K, "walk"); }
+    else { catPlay(K, p.do, !!ONCE[p.do]); K.once = !!ONCE[p.do]; if (p.do === "shake") K.bitT = 0.35; if (p.do === "play" || p.jare) jare.t = p.do === "play" ? 5 : 2.6; if (p.sec) K.left = p.sec * (0.85 + Math.random() * 0.3); }
+    return;
+  }
+}
+function catFace(K, to, dt, v) { const o = K.o, e = turn(o.rotation.y, to); o.rotation.y += Math.sign(e) * Math.min(Math.abs(e), dt * v); return Math.abs(e); }
+function walkTick(dt) {
+  kusaTick(dt);
+  if (!walk.on) return;
+  for (const K of walk.cats) {
+    const o = K.o, s = o.scale.x; let air = false;
+    if (K.aim && cho.p) K.want = Math.atan2(cho.p.x - o.position.x, cho.p.z - o.position.z) * 180 / Math.PI;   // 蝶々のほうを見る
+    if (K.pet) { /* なでられている間は、待つ */ }
+    else if (K.hold) { if (walk.flags[K.hold]) { walk.flags[K.hold] = false; catNext(K); } }
+    else if (K.hide) { if (Math.random() < dt * 1.6) kusa.shake = 0.5 + Math.random() * 0.4; if ((K.hide -= dt) < 0) catNext(K); }
+    else if (K.hop) {
+      const h = K.hop, dx = h.to.x - o.position.x, dz = h.to.z - o.position.z;
+      if (h.t < 0) { K.cur.timeScale = 0; if (catFace(K, Math.atan2(dx, dz), dt, 3) < 0.05) h.t += dt; if (h.t >= 0) { h.a = o.position.clone(); h.b = floorAt(h.to.x, h.to.z); if (h.out) { o.visible = true; K.hid = false; kusa.shake = 0.7; kusaBits(kusa.g.position.clone().setY(0.25), 10, 0.9); } } }
+      else {
+        h.t = Math.min(1, h.t + dt / 0.5); air = true; o.position.x = h.a.x + (h.to.x - h.a.x) * h.t; o.position.z = h.a.z + (h.to.z - h.a.z) * h.t; o.position.y = h.a.y + (h.b - h.a.y) * h.t + 0.5 * h.t * (1 - h.t);
+        o.rotation.x = K.pt = 0.55 * (h.t - 0.45) * Math.sin(Math.PI * Math.min(1, h.t * 1.05)) * 1.6; K.y = o.position.y; if (h.into && h.t > 0.8 && !K.hid) { K.hid = true; o.visible = false; kusa.shake = 0.9; kusaBits(kusa.g.position.clone().setY(0.25), 14, 1.1); } if (h.t >= 1) { K.pt = 0; catNext(K); }
+      }
+    } else if (K.path) {
+      const g = K.path[0];
+      const ot = walk.cats[0], ax = ot.o.position.x - o.position.x, az = ot.o.position.z - o.position.z, ad = Math.hypot(ax, az);
+      const yld = g && K !== ot && !K.fix && !K.free && ad < 0.55 && (ax * (g.x - o.position.x) + az * (g.z - o.position.z)) / ad / Math.max(0.01, Math.hypot(g.x - o.position.x, g.z - o.position.z)) > 0.3 && K.wait < 6;   // 目の前に相手がいたら、道をゆずる
+      if (yld) { K.wait += dt; catPlay(K, "idle"); }
+      else if (g) {
+        if (K.k !== K.gait) catPlay(K, K.gait); const rn = K.gait === "run"; if (ad > 0.8) K.wait = 0;
+        const dx = g.x - o.position.x, dz = g.z - o.position.z, d = Math.hypot(dx, dz), e = turn(o.rotation.y, Math.atan2(dx, dz)), q = Math.min(d, (rn ? RUN_SPEED * RUN_TEMPO : CAT_SPEED * CAT_TEMPO) * s * Math.max(0, Math.cos(e)) ** 2 * dt);
+        catFace(K, Math.atan2(dx, dz), dt, rn ? 4.5 : 2.4); const slow = K.fix ? Math.min(1, 0.45 + d * 2.2) : 1; if (!rn && K.cur) K.cur.timeScale = CAT_TEMPO * slow; o.position.x += Math.sin(o.rotation.y) * q * slow; o.position.z += Math.cos(o.rotation.y) * q * slow;
+        if (d < (K.path.length > 1 ? 0.09 : 0.015)) K.path.shift();
+      } else if (K.want == null || catFace(K, rad(K.want), dt, 1.8) < 0.02) { if (K.fix) { o.position.x = K.fix.x; o.position.z = K.fix.z; o.rotation.y = rad(K.want); } catNext(K); }
+    } else { if (K.want != null) catFace(K, rad(K.want), dt, 1.8); if ((K.left -= dt) < 0) catNext(K); }
+    if (!air) {                                           // 前足と後ろ足の床の高さから、体の高さとかたむきを決める
+      const sn = Math.sin(o.rotation.y), cs = Math.cos(o.rotation.y), hf = floorAt(o.position.x + sn * 0.3 * s, o.position.z + cs * 0.3 * s), hb = floorAt(o.position.x - sn * 0.21 * s, o.position.z - cs * 0.21 * s), k = K.y == null ? 1 : Math.min(1, dt * 9), y0 = K.y ?? 0;
+      const up = K.k === "scratch" || K.k === "stand";      // 後ろ足で立つときは、体をかたむけない
+      K.y = y0 + ((up ? hb : hf * 0.41 + hb * 0.59) - y0) * k; K.pt += ((up ? 0 : Math.atan2(hb - hf, 0.51 * s)) - K.pt) * k; o.position.y = K.y; o.rotation.x = K.pt;
+    }
+    if (K.heart != null && (K.heart -= dt) < 0) { K.heart = null; const [a, b] = walk.cats, v = a.o.position.clone().add(b.o.position).multiplyScalar(0.5); v.y += 0.3; v.project(camera); petHearts((v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight); }
+    if (K.bitT != null && (K.bitT -= dt) < 0) { K.bitN = (K.bitN || 0) + 1; kusaBits(o.position.clone().add(new THREE.Vector3(0, 0.22, 0)), 5, 0.45); K.bitT = K.bitN % 4 ? 0.28 : null; }
+    if (K.c.canNap !== false && !K.hid) {                  // 起きている姿と、丸まって寝る姿の入れかえ
+      const n = still(K.c); K.fade = Math.min(1, Math.max(0, K.fade + (K.nap ? dt : -dt) / 0.4)); const on = K.fade > 0.5; if (n) { n.visible = on; if (on) n.scale.y = n.userData.home[2].y * (0.8 + 0.4 * (K.fade - 0.5)) * (1 + 0.012 * Math.sin(life.t * 1.6)); } o.visible = !on; o.scale.y = s * (1 - 0.7 * Math.min(0.5, K.fade));
+    }
+    if (K.nap && K.fade > 0.5) {                          // お昼寝：Z・z・z が、だんだん大きくなって上へ
+      K.zt = (K.zt == null ? 0.6 : K.zt) - dt;
+      if (K.zt < 0) {
+        const j = K.zn = ((K.zn ?? -1) + 1) % 3; K.zt = j < 2 ? 0.55 : 1.5;
+        const v = o.position.clone(); v.y += 0.2; v.project(camera);
+        if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) {
+          const h = document.createElement("span"); h.className = "o3-zzz"; h.textContent = "Zzz"[j]; const w = "#fff"; h.style.cssText = "position:absolute;z-index:4;pointer-events:none;color:#4a63a8;font-size:" + [30, 36, 44][j] + "px;text-shadow:2px 0 " + w + ",-2px 0 " + w + ",0 2px " + w + ",0 -2px " + w + ",0 0 6px " + w + ";left:" + ((v.x + 1) / 2 * stage.clientWidth + j * 20 - 6) + "px;top:" + ((1 - v.y) / 2 * stage.clientHeight - 34 - j * 20) + "px";
+          stage.appendChild(h); h.animate([{ opacity: 0, transform: "translate(-50%,8px) scale(.6)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: 0.18 }, { opacity: 1, transform: "translate(-46%,-10px) scale(1.04)", offset: 0.7 }, { opacity: 0, transform: "translate(-38%,-26px) scale(1.1)" }], { duration: 2600, fill: "forwards" }); setTimeout(() => h.remove(), 2700);
+        }
+      }
+    } else K.zt = K.zn = null;
+    if (K.mark && (K.mark.t -= dt) < 0) {                  // 「？？」：頭の上に、2回
+      const v = o.position.clone(); v.x += Math.sin(o.rotation.y) * 0.5 * s; v.z += Math.cos(o.rotation.y) * 0.5 * s; v.y += 0.34; v.project(camera);
+      if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) (K.mark.s === "？" ? [0, 1] : [0]).forEach(j => { const h = document.createElement("span"); h.className = "o3-heart o3-zzz"; h.textContent = K.mark.s; h.style.fontSize = "34px"; h.style.left = (v.x + 1) / 2 * stage.clientWidth + (j ? 12 : -12) + "px"; h.style.top = (1 - v.y) / 2 * stage.clientHeight - j * 8 + "px"; h.style.animationDelay = j * 0.2 + "s"; h.style.animationFillMode = "backwards"; stage.appendChild(h); setTimeout(() => h.remove(), 1800); });
+      if (K.mark.n || K.mark.s !== "？") K.mark = null; else { K.mark.n = 1; K.mark.t = 1.7; }
+    }
+    K.mx.update(dt); catBlink(K, dt);
+  }
+}
+function catBlink(K, dt) {                                // まばたき：2〜6秒に1回。なでるとうっとり、鼻チュウとうとうとでは閉じる
+  if (!K.lid) return; let w = 0; K.bt -= dt;
+  if (K.bt < 0) { const p = -K.bt / 0.24; w = p < 0.35 ? p / 0.35 : p < 0.5 ? 1 : Math.max(0, 1 - (p - 0.5) / 0.5); if (p >= 1) K.bt = Math.random() < 0.2 ? 0.12 : 2 + Math.random() * 4; }
+  const kt = /^kiss/.test(K.k) ? K.cur.time : 0, rest = K.k === "happy" ? 0.92 : K.k === "sleep" ? 1 : K.k === "stretch" ? 0.8 : kt > (K.k === "kiss2" ? 1.75 : 1.5) && kt < (K.k === "kiss2" ? 4 : 3.8) ? 0.95 : 0; K.sh += (rest - K.sh) * Math.min(1, dt * (rest ? 5 : 8));
+  const t = Math.max(w, K.sh), d = K.lid.morphTargetDictionary, m = K.lid.morphTargetInfluences; m[d.half] = t < 0.5 ? t * 2 : 2 - 2 * t; m[d.close] = Math.max(0, 2 * t - 1); K.lid.visible = t > 0.02;
+}
+function catTap(sx, sy) {
+  if (!walk.on) return false;
+  for (const K of walk.cats) {
+    if (K.hid) continue; K.hit.position.copy(K.o.position).add(new THREE.Vector3(0, 0.18, 0)); K.hit.updateMatrixWorld(); if (!ray.intersectObject(K.hit)[0]) continue;
+    if (K.k === "sleep") { petZzz(sx, sy); return true; }
+    if (!K.pet && !K.hop && !K.once && !K.hold) { K.back = K.k; K.pet = true; catPlay(K, "happy", true); }
+    petHearts(sx, sy); return true;
+  }
+  return false;
+}
+walkTexts(); window.SITE?.onLang?.(walkTexts);
+window.KIT_WALK = { walk, start: walkStart, end: walkEnd, begin: walkBegin, load: walkLoad, tick: walkTick, floorAt };
 
 /* ---------- 動かす ---------- */
 function resize() {
@@ -659,7 +879,7 @@ const clock = new THREE.Clock();
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (fly.t < 1) { fly.t = Math.min(1, fly.t + dt / 1.3); const k = ease(fly.t); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.l0, fly.l1, k); }
-  petTick(dt); lifeTick(dt); controls.update();
+  petTick(dt); walkTick(dt); lifeTick(dt); controls.update();
   if (controls.target.y < 0.1) { const d = 0.1 - controls.target.y; controls.target.y += d; camera.position.y += d; }   // 動かしても地面より下へ行かない
   if (camera.position.y < 0.12) camera.position.y = 0.12; renderer.render(scene, camera); requestAnimationFrame(tick);
 }
